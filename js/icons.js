@@ -1,6 +1,6 @@
 // アイテムと岩の絵（3D のアイテム、画面表示、遊び方ページで共用）
 const Icons = (() => {
-  const COLOR = { rapid: '#e8432e', shield: '#1f5fd0', boost: '#f08a12', freeze: '#23a5c9', blast: '#8a3fb5', soft: '#f3a7b5', gold: '#e9b020', rock: '#a77c60' };
+  const COLOR = { rapid: '#e8432e', shield: '#1f5fd0', boost: '#f08a12', freeze: '#23a5c9', blast: '#f0781e', coin: '#f2b418', soft: '#f3a7b5', gold: '#e9b020', rock: '#b98a64', red: '#c8402c', blue: '#4a93c4', purple: '#8257a8', green: '#5f9c4c', heal: '#e23a50' };
   const cache = {};
   function eye(x, r) { for (const [c, k] of [['#1746ad', 1], ['#fff', .68], ['#5cc3ee', .46], ['#111c3a', .23]]) { x.fillStyle = c; x.beginPath(); x.arc(0, 0, r * k, 0, 7); x.fill(); } }
   function draw(kind, size = 128) {
@@ -27,8 +27,9 @@ const Icons = (() => {
     if (kind === 'rapid') for (const d of [-18, 0, 18]) { x.beginPath(); x.moveTo(d - 7, -17); x.lineTo(d + 8, 0); x.lineTo(d - 7, 17); x.stroke(); }
     if (kind === 'boost') { x.beginPath(); for (const p of [[8, -31], [-19, 5], [-2, 5], [-8, 31], [19, -6], [2, -6]]) x.lineTo(...p); x.fill(); }
     if (kind === 'freeze') for (let i = 0; i < 6; i++) { x.save(); x.rotate(i * Math.PI / 3); x.lineWidth = 5; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -29); x.moveTo(-8, -26); x.lineTo(0, -17); x.lineTo(8, -26); x.stroke(); x.restore(); }
+    if (kind === 'coin') { x.strokeStyle = '#a86c00'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 31, 0, 7); x.stroke(); x.fillStyle = '#a86c00'; x.beginPath(); for (let i = 0; i <= 12; i++) x.lineTo(-Sim.profile('rock', i / 12) * 14, 21 - i / 12 * 42); for (let i = 12; i >= 0; i--) x.lineTo(Sim.profile('rock', i / 12) * 14, 21 - i / 12 * 42); x.fill(); }
     if (kind === 'blast') { x.beginPath(); for (let i = 0; i < 20; i++) { const r = i % 2 ? 15 : 32, a = i * Math.PI / 10; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); }
     return cache[key] = c;
   }
-  return { draw, eye, COLOR };
+  return { draw, eye, COLOR, put(k, c) { cache[k + 128] = cache[k + 112] = cache[k + 96] = c; } };
 })();

@@ -22,7 +22,7 @@
     const row = k => `<li><i data-icon="${k}"></i><div><b>${t(k)}</b><span>${t(k + 'D')}</span></div></li>`;
     const s = touch ? 'T' : 'P';
     $('howbody').innerHTML = `<p class="goal">${t('goal')}</p><p>${t('move' + s)}</p><p>${t('fire' + s)}</p>
-      <ul>${['rock', 'soft', 'gold'].map(row).join('')}</ul><h3>${t('items')}</h3><ul>${Sim.ITEM_KINDS.map(row).join('')}</ul>
+      <h3>${t('fall')}</h3><p>${t('fallD')}</p><ul>${Sim.ROCKS.map(k => row(k[0])).join('')}</ul><h3>${t('items')}</h3><p>${t('itemsD')}</p><ul>${[...Sim.ITEM_KINDS, 'coin'].map(row).join('')}</ul>
       <h3>${t('storm')}</h3><p>${t('stormD')}</p>`;
     $('howbody').querySelectorAll('[data-icon]').forEach(e => { const c = Icons.draw(e.dataset.icon, 112), i = document.createElement('canvas'); i.width = i.height = 112; i.getContext('2d').drawImage(c, 0, 0); e.append(i); });
   }
@@ -34,7 +34,7 @@
   function toTitle() { Sound.stopMusic(); setPause(false); View.reset(); g = Sim.create({ demo: true }); show('title'); }
   function start() {
     if (!ready) return;
-    Sound.unlock(); Sound.startMusic(); View.reset(); View.cut(); setPause(false); keys.clear(); fireHeld = false; dropStick();
+    streak = 0; slowT = 0; killAt = hitAt = -99; document.body.classList.remove('storm', 'cold'); $('kill').classList.remove('go'); Sound.unlock(); Sound.startMusic(); View.reset(); View.cut(); setPause(false); keys.clear(); fireHeld = false; dropStick();
     g = Sim.create(); g.balloons[0].heading = 0; show('play'); hud(true);
     $('start').blur(); $('again').blur();
   }
@@ -94,7 +94,6 @@
   const last = {};
   const set = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
   $('hp').innerHTML = '<i></i>'.repeat(C.PLAYER_HP);
-  document.querySelectorAll('#fx [data-k]').forEach(e => e.prepend(Icons.draw(e.dataset.k === 'triple' ? 'gold' : e.dataset.k, 96)));
   function toast(text, kind) { const e = $('toast'); e.textContent = text; e.dataset.kind = kind; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); toastT = 1.4; }
   const rc = $('radar').getContext('2d'); let radarT = 0;
   function radar(b) {
@@ -102,8 +101,8 @@
     rc.translate(66, 66); rc.rotate(-b.heading); rc.translate(-b.x * k, -b.z * k);
     rc.beginPath(); rc.arc(0, 0, g.zone * k, 0, 7); rc.rect(400, -400, -800, 800); rc.fillStyle = 'rgba(232,160,90,.65)'; rc.fill('evenodd');
     const dot = (o, r, c) => { rc.fillStyle = c; rc.beginPath(); rc.arc(o.x * k, o.z * k, r, 0, 7); rc.fill(); };
-    for (const s of g.rocks) dot(s, s.r * k + 1.5, View.KC[s.kind]);
-    for (const i of g.items) dot(i, 4, '#7fe0ff');
+    for (const s of g.rocks) { if (s.state === 'fly') dot({ x: s.tx, z: s.tz }, s.r * k + 2, '#ff3b1f'); else if (!Sim.hard(s)) dot(s, s.r * k + 1.5, Icons.COLOR[s.kind]); }
+    for (const i of g.items) dot(i, i.kind === 'coin' ? 2.5 : 4, i.kind === 'coin' ? '#ffc928' : '#7fe0ff');
     for (const o of g.balloons) if (o.alive && o !== b) dot(o, 5, '#fff');
     rc.restore(); rc.fillStyle = '#ffd23e'; rc.beginPath(); rc.moveTo(66, 57); rc.lineTo(73, 74); rc.lineTo(59, 74); rc.fill();
   }
@@ -111,26 +110,48 @@
     const b = Sim.me(g); if (force) for (const k in last) delete last[k];
     set('left', Sim.alive(g)); set('score', g.score);
     if (last.hp !== b.hp) { last.hp = b.hp; [...$('hp').children].forEach((e, i) => e.classList.toggle('off', i >= b.hp)); $('hp').setAttribute('aria-label', b.hp + '/' + C.PLAYER_HP); }
-    for (const e of $('fx').children) { const k = e.dataset.k, v = k === 'freeze' ? g.freeze : b[k], q = Math.ceil(v * 5); if (last[k] !== q) { last[k] = q; e.hidden = !q; e.lastElementChild.style.width = v / C[k.toUpperCase()] * 100 + '%'; } }
-    const out = Math.hypot(b.x, b.z) > g.zone; if (last.out !== out) { last.out = out; document.body.classList.toggle('storm', out); }
+    for (const e of $('fx').children) { const k = e.dataset.k, v = b[k], q = Math.ceil(v * 5); if (last[k] !== q) { last[k] = q; e.hidden = !q; e.lastElementChild.style.width = v / C[k.toUpperCase()] * 100 + '%'; } }
+    const out = Math.hypot(b.x, b.z) > g.zone; if (last.cold !== b.slow > 0) { last.cold = b.slow > 0; document.body.classList.toggle('cold', last.cold); } if (last.out !== out) { last.out = out; document.body.classList.toggle('storm', out); }
     const tg = Sim.findTarget(g, b), p = tg && View.project(tg), lk = $('lock');
     if (p) { const s = Math.max(34, Math.min(110, 6200 / p.d * (innerHeight / 900))); lk.hidden = false; lk.style.width = lk.style.height = s + 'px'; lk.style.transform = `translate(${p.x - s / 2}px,${p.y - s / 2}px)`; } else lk.hidden = true;
     const now = performance.now(); if (now - radarT > (lite ? 100 : 40)) { radarT = now; radar(b); }
   }
 
+  // 仕留めた瞬間: 一拍止まってからスロー、閃光、寄り、上昇音。続けて落とすほど派手になる
+  let combo = 0, hitAt = -9, streak = 0, killAt = -99, slowT = 0;
+  function killed() {
+    streak = time - killAt < 9 ? streak + 1 : 1; killAt = time; const n = Math.min(streak, 5);
+    slowT = reduced ? 0 : .62; if (!reduced) { View.punch(9 + n * 1.5); View.shake(.8 + n * .15); }
+    Sound.play('kill', .95, 1 + (n - 1) * .122); if (navigator.vibrate) try { navigator.vibrate([30, 30, 70]); } catch { }
+    const k = $('kill'); k.style.setProperty('--n', 1 + (n - 1) * .13); k.innerHTML = `<b>${t('down')}${streak > 1 ? ` <i>×${streak}</i>` : ''}</b><span>+${C.PTS.kill}</span>`;
+    const w = k.firstChild.offsetWidth; if (w > innerWidth * .92) k.firstChild.style.fontSize = `calc(clamp(40px,10vmin,92px)*${(1 + (n - 1) * .13) * innerWidth * .92 / w})`;   // 長い言語は幅に収める
+    k.classList.remove('go'); void k.offsetWidth; k.classList.add('go');
+  }
+  View.onwreck = p => { if (mode === 'title') return; const b = Sim.me(g), v = Math.max(0, 1 - Math.hypot(p.x - b.x, p.z - b.z) / 150); Sound.play('explode', v); if (!reduced && v > .3) View.shake(v); };
   function events() {
     const b = Sim.me(g), live = mode !== 'title', vol = e => live ? Math.max(0, 1 - Math.hypot(e.x - b.x, e.z - b.z) / 130) : 0;
     for (const e of g.events) {
       if (e.type === 'shot') { if (live) e.me ? Sound.play('shot', .5, .95 + Math.random() * .1) : Sound.play('enemy', vol(e) * .35); }
-      if (e.type === 'hit') { View.burst(e.x, e.y, e.z, 7, ['#fff', '#ffcf6a'], 9, .45); if (e.b.me && live) { Sound.play('hurt', .8); if (!reduced) View.shake(.7); document.body.classList.remove('ouch'); void document.body.offsetWidth; document.body.classList.add('ouch'); } else if (e.mine) Sound.play('hit', .7); }
+      if (e.type === 'hit') { View.burst(e.x, e.y, e.z, 7, ['#fff', '#ffcf6a'], 9, .45); if (e.b.me && live) { Sound.play('hurt', .8); if (!reduced) View.shake(.7); document.body.classList.remove('ouch'); void document.body.offsetWidth; document.body.classList.add('ouch'); } else if (e.mine && live) { combo = time - hitAt < 1.5 ? combo + 1 : 0; hitAt = time; Sound.play('tick', .75, 1 + Math.min(combo, 5) * .12); const l = $('lock'); l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); } }
       if (e.type === 'spark') View.burst(e.x, e.y, e.z, 3, '#e8caa4', 5, .4);
       if (e.type === 'guard') { View.burst(e.x, e.y, e.z, 5, '#6fc4ff', 12, .4); if (live) Sound.play('guard', vol(e) * .6); }
-      if (e.type === 'down') { View.wreck(e.b); if (live) Sound.play('pop', e.b.me ? 1 : e.mine ? .9 : vol(e) * .5); if (e.mine && live) toast(`${t('kills')} ${g.kills}`, 'kill'); }
-      if (e.type === 'grow') Sound.play('rumble', vol(e) * .8);
+      if (e.type === 'down') { View.wreck(e.b); if (live) Sound.play('pop', e.b.me ? 1 : e.mine ? .9 : vol(e) * .5); if (e.mine && live) killed(); }
+      if (e.type === 'rumble') Sound.play('rumble', vol(e));
       if (e.type === 'fly') Sound.play('launch', vol(e) * .7);
       if (e.type === 'smash') { View.burst(e.x, e.y, e.z, 26, ['#e6c79f', '#b98a68', '#7d6153'], 18, 1.6); Sound.play('smash', vol(e)); }
       if (e.type === 'take') { View.burst(e.x, e.y, e.z, 26, e.kind === 'gold' ? ['#ffd23e', '#fff0a8'] : ['#fff1e6', '#f59fb4'], 14, 1); if (e.me && live) { Sound.play(e.kind, .8); toast(`${t(e.kind)} +${C.PTS[e.kind]}`, e.kind); } }
-      if (e.type === 'item') { View.burst(e.x, e.y, e.z, 20, [Icons.COLOR[e.kind], '#fff'], 16, .7); Sound.play('item', .7); toast(t(e.kind), e.kind); if (e.kind === 'blast') { Sound.play('smash', .9); if (!reduced) View.shake(1); View.burst(b.x, b.y, b.z, 40, ['#c98cf0', '#fff'], 46, 1, 0); } }
+      if (e.type === 'crash') {                                // 近いほど大きく、画面も揺れる
+        const v = vol(e), k = e.s.shard ? .5 : 1; View.crash(e.s, e.x, e.y, e.z); Sound.play({ soft: 'splat', red: 'explode' }[e.s.kind] || 'crash', Math.pow(v, .7) * 1.3 * k, .92 + Math.random() * .16); if (e.s.kind === 'blue') Sound.play('ice', v);
+        if (live && !reduced && v > .3) View.shake(v * 1.5 * k);
+      }
+      if (e.type === 'split') { View.burst(e.x, e.y, e.z, 26, ['#a673cf', '#6b4a86', '#d9c3a2'], 20, 1.2); View.smoke(e.x, e.y, e.z, 8, '#c9b2dd', 9, 9, 2, 1.2); Sound.play('smash', vol(e)); }
+      if (e.type === 'item') {
+        View.burst(e.x, e.y, e.z, e.kind === 'coin' ? 8 : 20, [Icons.COLOR[e.kind], '#fff'], 14, .6);
+        if (e.me && live) { Sound.play(e.kind === 'coin' ? 'coin' : e.kind === 'heal' ? 'soft' : 'item', .7); if (t(e.kind)) toast(t(e.kind), e.kind); }
+        else if (live && ((e.kind === 'freeze' && b.slow > 0) || (e.kind === 'blast' && vol(e) > .5))) toast(t(e.kind), e.kind);
+        if (e.kind === 'freeze') { View.wave(e.b.x, e.b.y, e.b.z, 120, '#8fe0ff', 1); Sound.play('ice', e.me ? 1 : vol(e)); }
+        if (e.kind === 'blast') { View.wave(e.b.x, e.b.y, e.b.z, C.BLAST_R * .55, '#ff9a3a', .7); View.smoke(e.b.x, e.b.y, e.b.z, 14, '#ffb060', 13, 34, 2, .8); View.burst(e.b.x, e.b.y, e.b.z, 40, ['#ffb52a', '#fff0a8', '#4a3a36'], 46, 1, 0); Sound.play('explode', e.me ? 1 : vol(e)); if (live && !reduced) View.shake(e.me ? 1 : vol(e)); }
+      }
       if (e.type === 'over') { Sound.stopMusic(); Sound.play('over', .8); if (!reduced) View.shake(1.2); }
       if (e.type === 'win') { Sound.stopMusic(); Sound.play('win', .9); }
     }
@@ -142,7 +163,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     if (lite && mode === 'title' && (skip ^= 1)) return;         // タイトルの背景は半分の頻度で十分
-    const raw = Math.min(.25, (now - prev) / 1000), dt = Math.min(.1, raw); prev = now;
+    const raw = Math.min(.25, (now - prev) / 1000), dt = Math.min(.1, raw) * (slowT > 0 ? (slowT > .5 ? .06 : .4) : 1); prev = now; slowT -= raw;
     if (paused || document.hidden) return;
     if (ready && mode === 'play' && raw < .2) { frames++; if (raw > .024) slow++; if (frames >= 60) { if (slow > 30) View.slower(); frames = slow = 0; } }
     time += dt;
@@ -156,11 +177,10 @@
     if (mode === 'title' && g.over && (endT += dt) > 3) { endT = 0; View.reset(); g = Sim.create({ demo: true }); }
     if (mode === 'play') {
       if (g.over) { if ((endT += dt) > 1.3) { endT = 0; const best = Math.max(g.score, +store.get('best') || 0); store.set('best', best); show('end'); result(); } }
-      else hud();
     }
-    if (g.won && Math.random() < dt * 14) { const p = View.SKINS[Math.floor(Math.random() * 8)]; View.burst(b.x + (Math.random() - .5) * 24, b.y + 9, b.z + (Math.random() - .5) * 24, 6, p, 6, .5, 2); }
+    if (g.won && Math.random() < dt * 14) { const p = View.SKINS[Math.floor(Math.random() * 8)].slice(0, 3); View.burst(b.x + (Math.random() - .5) * 24, b.y + 9, b.z + (Math.random() - .5) * 24, 6, p, 6, .5, 2); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('go');
-    View.camera(g, dt, time, mode === 'play' && g.over ? 'end' : mode); View.render();
+    View.camera(g, dt, time, mode === 'play' && g.over ? 'end' : mode); if (mode === 'play' && !g.over) hud(); View.render();
   }
 
   // ---- 起動: 音と風景をすべて用意してからスタートできる ----
@@ -170,10 +190,11 @@
   (async () => {
     const bar = p => $('start').style.setProperty('--p', p * 100 + '%');
     await new Promise(r => setTimeout(r, 30));
-    try { View.init($('view'), lite); } catch (e) { console.error(e); $('start').textContent = 'WebGL ✕'; return; }
+    const t0 = performance.now(); try { View.init($('view'), lite); window.__build = Math.round(performance.now() - t0); } catch (e) { console.error(e); $('start').textContent = 'WebGL ✕'; return; }
+    howto(); document.querySelectorAll('#fx [data-k]').forEach(e => e.prepend(Icons.draw({ triple: 'gold', slow: 'freeze' }[e.dataset.k] || e.dataset.k, 96)));
     g = Sim.create({ demo: true }); bar(.3); requestAnimationFrame(frame);
     await Sound.load(p => bar(.3 + p * .7));
     ready = true; $('start').disabled = false; $('start').textContent = t('start');
   })();
-  if (params.has('debug')) window.__game = { get g() { return g; }, View, Sound, get mode() { return mode; } };
+  if (params.has('debug')) window.__game = { killed, get g() { return g; }, View, Sound, get mode() { return mode; } };
 })();

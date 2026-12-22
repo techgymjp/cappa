@@ -2,8 +2,8 @@
 const test = require('node:test'), assert = require('node:assert');
 const Sim = require('../js/sim.js'), { C } = Sim, dt = 1 / 60;
 const run = (g, sec, input) => { for (let i = 0; i < sec * 60 && !g.over; i++) { if (input) input(g); Sim.step(g, dt); } return g; };
-const lone = () => { const g = Sim.create({ rng: Sim.seeded(5) }); g.rockT = 1e9; g.balloons.slice(2).forEach(b => b.alive = false); return g; };
-const rockAt = (b, kind) => ({ id: 999, kind, x: b.x, z: b.z, r: 6, h: 26, gy: 0, y: b.y - 18, state: 'stand', stand: 99, t: 0, v: 0, seed: 0 });
+const lone = () => { const g = Sim.create({ rng: Sim.seeded(5) }); g.rocks = []; g.wait = g.wait.map(() => 1e9); g.itemT = 1e9; g.balloons.slice(2).forEach(b => b.alive = false); return g; };
+const rockAt = (b, kind) => ({ id: 999, kind, x: b.x, z: b.z, r: 6, h: 26, gy: 0, y: b.y - 18, t0: 0, t1: 1, state: 'stand', stand: 99, t: 0, v: 0, seed: 0 });
 
 test('ただの岩は即ゲームオーバー、ソフトクリームと黄金はボーナス', () => {
   for (const kind of ['rock', 'soft', 'gold']) {
@@ -14,14 +14,49 @@ test('ただの岩は即ゲームオーバー、ソフトクリームと黄金�
     if (kind === 'gold') assert.ok(b.triple > 0);
   }
 });
-test('奇岩は予告→生える→立つ→空へ飛び去る', () => {
-  const g = Sim.create({ rng: Sim.seeded(2), demo: true }), seen = new Set();
-  for (let i = 0; i < 60 * 30; i++) { Sim.step(g, dt); g.events.forEach(e => seen.add(e.type)); g.events.length = 0; }
-  for (const t of ['warn', 'grow', 'stand', 'fly']) assert.ok(seen.has(t), t);
+test('奇岩は生える→立つ→揺れる→発射→落ちる、を同じ根元のてっぺんで繰り返す', () => {
+  const g = Sim.create({ rng: Sim.seeded(2) }), n = {}, first = {};
+  for (let i = 0; i < 60 * 70; i++) {
+    g.balloons.forEach(b => { b.alive = true; b.hp = 5; b.shield = 9; b.zoneT = 0; }); Sim.step(g, dt);
+    for (const e of g.events) { n[e.type] = (n[e.type] || 0) + 1; if (e.type === 'grow') { first[e.s.site] = (first[e.s.site] || 0) + 1; assert.ok(Math.abs(e.y - (Sim.sites[e.s.site].y + Sim.sites[e.s.site].h * Sim.CUT)) < .01); } }
+    g.events.length = 0;
+  }
+  for (const k of ['grow', 'stand', 'rumble', 'fly', 'crash', 'float']) assert.ok(n[k] > 0, k);
+  assert.ok(Object.values(first).some(v => v >= 2), '生え直す');
+});
+// 指定した種類の奇岩を発射台0に生やして飛ばす
+const launch = kind => {
+  const g = lone(); g.balloons[1].alive = true; let s; for (let k = 0; !s || s.kind !== kind; k++) { g.rng = Sim.seeded(k); g.rocks = []; s = Sim.sprout(g, 0); }
+  s.stand = 0; g.keep = () => { Object.assign(g.balloons[0], { x: 0, z: 190, y: 77, zoneT: 0 }); Object.assign(g.balloons[1], { x: -190, z: 0, y: 77, hp: 3, zoneT: 0 }); }; return [g, s];
+};
+test('奇岩の色ごとの役割', () => {
+  for (const kind of ['rock', 'soft', 'red', 'blue']) {
+    const [g, s] = launch(kind); run(g, C.GROW + C.RUMBLE + 1, g.keep); assert.equal(s.state, 'fly'); run(g, 8, g.keep);
+    assert.ok(s.dead); assert.ok(Math.hypot(s.x - s.tx, s.z - s.tz) < 4, '予定の場所に落ちる');
+  }
+  const near = kind => { const [g, s] = launch(kind), b = g.balloons[0]; while (!s.dead && !g.over) { g.keep(); if (s.state === 'fly') Object.assign(b, { x: s.tx + 20, z: s.tz, y: s.ty + 14 }); Sim.step(g, dt); } return b; };
+  assert.equal(near('rock').hp, C.PLAYER_HP); assert.equal(near('red').hp, C.PLAYER_HP - 1); assert.ok(near('blue').slow > 0);
+  const [p, ps] = launch('purple'); run(p, C.GROW + C.RUMBLE + 3.2, p.keep); assert.ok(ps.dead); assert.equal(p.rocks.filter(r => r.shard).length, 5);
+  const [o, os] = launch('gold'); run(o, C.GROW + C.RUMBLE + 6, o.keep); assert.equal(os.state, 'float'); assert.equal(o.items.filter(i => i.kind === 'coin').length, 6);
+  const [e, es] = launch('green'); es.stand = 99; run(e, C.GROW + .5, e.keep); const y = es.y + es.h * .85;
+  e.shots.push({ id: 1, by: e.balloons[0], x: es.x, y, z: es.z, vx: 0, vy: 0, vz: 0, life: 1 }); e.keep(); Sim.step(e, dt); assert.ok(es.dead); assert.equal(e.items[0].kind, 'heal');
+});
+test('ライバルは素手では撃たず、自機を押しもしない。連射を取ったときだけ撃つ', () => {
+  const g = lone(), [b, r] = g.balloons; r.alive = true;
+  const pin = () => { Object.assign(r, { x: b.x + 3, z: b.z + 40, y: b.y, heading: 0 }); };
+  for (let i = 0; i < 180; i++) { pin(); Sim.step(g, dt); } assert.equal(g.shots.length, 0); assert.equal(b.hp, C.PLAYER_HP);
+  r.rapid = 5; r.ai.t = 0; let n = 0; for (let i = 0; i < 180; i++) { pin(); Sim.step(g, dt); n += g.shots.length; } assert.ok(n > 0);
+  const h = lone(), [p, q] = h.balloons; q.alive = true; Object.assign(q, { x: p.x + 1, y: p.y, z: p.z + 6 }); const x = p.x; Sim.step(h, dt); assert.ok(Math.abs(p.x - x) < .01);
+});
+test('落下物に当たるとソフトクリームでもゲームオーバー', () => {
+  for (const kind of ['rock', 'soft']) {
+    const g = lone(), b = Sim.me(g), s = { ...rockAt(b, kind), state: 'fly', t0: .7, vx: 0, vz: 0, v: -10, tx: b.x, tz: b.z };
+    s.y = b.y + 12 - s.h * s.t0; g.rocks.push(s); run(g, 2, () => { b.vx = b.vz = 0; s.x = b.x; s.z = b.z; }); assert.ok(g.over); assert.equal(g.why, 'rock');
+  }
 });
 test('最後の1機を撃ち落とすとゲームクリア', () => {
   const g = lone(), [b, r] = g.balloons;
-  run(g, 20, () => { Object.assign(b, { x: 0, z: 40, y: 60, heading: 0 }); Object.assign(r, { x: 0, z: 0, y: 60, cd: 9 }); b.input.fire = true; });
+  run(g, 20, () => { Object.assign(b, { zoneT: 0, x: 0, z: 40, y: 60, heading: 0 }); Object.assign(r, { x: 0, z: 0, y: 60, cd: 9 }); b.input.fire = true; });
   assert.ok(g.won); assert.equal(g.rank, 1); assert.equal(g.kills, 1); assert.equal(g.score, C.PTS.kill + C.PTS.win);
 });
 test('自機の出発直後は安全', () => {
@@ -32,9 +67,9 @@ test('開始直後から撃てる', () => {
   assert.equal(g.shots.filter(s => s.by.me).length, 1);
 });
 test('アイテムは触れた瞬間に発動する', () => {
-  const use = (kind, prep = () => {}) => { const g = lone(), b = Sim.me(g); prep(g, b); g.items.push({ kind, x: b.x, y: b.y, z: b.z, t: 0 }); g.itemT = 1e9; Sim.step(g, dt); return [g, b]; };
+  const use = (kind, prep = () => {}) => { const g = lone(), b = Sim.me(g); prep(g, b); g.items.push({ kind, x: b.x, y: b.y, z: b.z, t: 1 }); Sim.step(g, dt); return [g, b]; };
   for (const k of ['rapid', 'shield', 'boost']) assert.ok(use(k)[1][k] > 0, k);
-  const [f] = use('freeze'), r = f.balloons[1], x = r.x; run(f, 1); assert.equal(r.x, x);
+  const [f] = use('freeze', g => { g.balloons[1].alive = true; }), r = f.balloons[1], x = r.x; run(f, 1); assert.equal(r.x, x);
   const [bl] = use('blast', (g, b) => g.rocks.push({ ...rockAt(b, 'rock'), x: b.x + 40 })); assert.equal(bl.rocks.filter(s => !s.dead).length, 0);
   const [sh] = use('shield', (g, b) => g.rocks.push(rockAt(b, 'rock'))); assert.ok(!sh.over);
 });

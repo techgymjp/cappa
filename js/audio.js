@@ -27,12 +27,19 @@ const Sound = (() => {
     enemy: [.16, o => tone(o, { f: 380, to: 130, d: .14, v: .22, type: 'triangle' })],
     hit: [.2, o => { hiss(o, { d: .12, v: .4, f: 1800, to: 400 }); tone(o, { f: 240, to: 120, d: .16, v: .4 }); }],
     hurt: [.4, o => { tone(o, { f: 190, to: 60, d: .36, v: .7, type: 'sawtooth' }); hiss(o, { d: .2, v: .5, f: 900, to: 200 }); }],
+    tick: [.12, o => { tone(o, { f: 1500, to: 900, d: .06, v: .5, type: 'square' }); hiss(o, { d: .05, v: .7, f: 5000 }); tone(o, { f: 260, to: 90, d: .11, v: .7 }); }],
+    kill: [1.5, o => { hiss(o, { d: .1, v: 1, f: 9000 }); tone(o, { f: 190, to: 34, d: .7, v: 1 }); tone(o, { f: 95, to: 30, d: .9, v: .6, type: 'sawtooth' }); [587, 740, 880, 1175, 1480, 1760].forEach((f, i) => { tone(o, { t: .07 + i * .055, f, d: .7, v: .26, type: 'triangle' }); tone(o, { t: .07 + i * .055, f: f * 2, d: .3, v: .09, type: 'square' }); }); }],
     pop: [.9, o => { hiss(o, { d: .3, v: .9, f: 2600, to: 200 }); tone(o, { f: 900, to: 140, d: .85, v: .3, type: 'triangle' }); }],
-    rumble: [1.4, o => hiss(o, { d: 1.35, v: 1, f: 120, to: 260, a: .3 })],
+    rumble: [1.9, o => { hiss(o, { d: 1.85, v: 1, f: 90, to: 240, a: .5 }); for (let i = 0; i < 22; i++) { const t = .05 + i * .08 + Math.random() * .04; tone(o, { t, f: 70 + Math.random() * 60, to: 38, d: .1, v: .2 + i * .018 }); hiss(o, { t, d: .05, v: .1 + i * .012, f: 900 }); } }],
+    crash: [2.2, o => { tone(o, { f: 120, to: 26, d: 1.1, v: 1 }); tone(o, { f: 62, to: 30, d: 1.5, v: .6, type: 'triangle' }); hiss(o, { d: .16, v: 1, f: 5200, to: 900 }); hiss(o, { d: 1.5, v: .9, f: 1100, to: 70 }); for (let i = 0; i < 26; i++) { const t = .12 + Math.random() ** 1.6 * 1.7; hiss(o, { t, d: .05 + Math.random() * .06, v: .34 * (1 - t / 2.1), f: 700 + Math.random() * 2600, type: 'bandpass', q: 2 }); } }],
+    splat: [1.1, o => { tone(o, { f: 210, to: 45, d: .35, v: .9 }); hiss(o, { d: .5, v: .9, f: 2600, to: 200, q: 5 }); for (let i = 0; i < 9; i++) { const t = .12 + Math.random() * .75; tone(o, { t, f: 300 + Math.random() * 500, to: 900 + Math.random() * 500, d: .07, v: .2 }); } }],
+    explode: [2.4, o => { tone(o, { f: 170, to: 22, d: 1.5, v: 1 }); tone(o, { f: 90, to: 24, d: 2, v: .8, type: 'sawtooth' }); hiss(o, { d: 2.2, v: 1, f: 3800, to: 60 }); hiss(o, { d: .2, v: 1, f: 8000 }); }],
+    ice: [1.1, o => { chord(o, [2093, 2637, 3136, 3951, 2794], .05, .7, .2, 'sine'); hiss(o, { d: .5, v: .4, f: 7000, to: 2400, type: 'highpass' }); }],
     launch: [1.3, o => { hiss(o, { d: 1.2, v: .6, f: 300, to: 1500, a: .1 }); tone(o, { f: 70, to: 260, d: 1.2, v: .35, type: 'triangle' }); }],
     smash: [.6, o => { hiss(o, { d: .5, v: 1, f: 1400, to: 90 }); tone(o, { f: 120, to: 40, d: .4, v: .7 }); }],
     soft: [.5, o => chord(o, [660, 880, 1175], .07, .3, .3, 'sine')],
     gold: [.8, o => chord(o, [784, 988, 1175, 1568, 1976], .06, .45, .26, 'triangle')],
+    coin: [.35, o => chord(o, [1319, 1760], .06, .25, .28, 'square')],
     item: [.6, o => { chord(o, [523, 784, 1047], .05, .4, .3, 'square'); hiss(o, { d: .4, v: .2, f: 900, to: 6000, type: 'bandpass' }); }],
     guard: [.3, o => chord(o, [1760, 2637], .02, .25, .25, 'sine')],
     win: [2.2, o => chord(o, [587, 740, 880, 1175, 880, 1175, 1480], .14, 1, .3, 'triangle')],
@@ -60,7 +67,7 @@ const Sound = (() => {
   }
   function unlock() {                                          // 必ずタップやキー操作の中から呼ぶ
     if (!AC) return;
-    if (!ctx) { try { ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : .7; master.connect(ctx.destination); } catch { return; } }
+    if (!ctx) { try { ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : .7; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 8; master.connect(lim).connect(ctx.destination); } catch { return; } }
     if (ctx.state !== 'running') ctx.resume().catch(() => { });
   }
   function play(k, v = 1, rate = 1) {
