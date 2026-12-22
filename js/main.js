@@ -7,7 +7,7 @@
   document.documentElement.classList.toggle('touch', touch);
 
   let g, mode = 'title', time = 0, paused = false, ready = false, endT = 0, toastT = 0;
-  const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }; let fireHeld = false;
+  const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }; 
 
   // ---- 言語 ----
   function setLang(l) {
@@ -21,7 +21,7 @@
   function howto() {
     const row = k => `<li><i data-icon="${k}"></i><div><b>${t(k)}</b><span>${t(k + 'D')}</span></div></li>`;
     const s = touch ? 'T' : 'P';
-    $('howbody').innerHTML = `<p class="goal">${t('goal')}</p><p>${t('move' + s)}</p><p>${t('fire' + s)}</p>
+    $('howbody').innerHTML = `<p class="goal">${t('goal')}</p><p>${t('move' + s)}</p>
       <h3>${t('fall')}</h3><p>${t('fallD')}</p><ul>${Sim.ROCKS.map(k => row(k[0])).join('')}</ul><h3>${t('items')}</h3><p>${t('itemsD')}</p><ul>${[...Sim.ITEM_KINDS, 'coin'].map(row).join('')}</ul>
       <h3>${t('storm')}</h3><p>${t('stormD')}</p>`;
     $('howbody').querySelectorAll('[data-icon]').forEach(e => { const c = Icons.draw(e.dataset.icon, 112), i = document.createElement('canvas'); i.width = i.height = 112; i.getContext('2d').drawImage(c, 0, 0); e.append(i); });
@@ -31,10 +31,10 @@
 
   // ---- 画面の切り替え ----
   function show(m) { mode = m; document.body.dataset.mode = m; }
-  function toTitle() { Sound.stopMusic(); setPause(false); View.reset(); g = Sim.create({ demo: true }); show('title'); }
+  function toTitle() { document.body.classList.remove('crash', 'boom'); Sound.stopMusic(); setPause(false); View.reset(); g = Sim.create({ demo: true }); show('title'); }
   function start() {
     if (!ready) return;
-    streak = 0; slowT = 0; killAt = hitAt = -99; document.body.classList.remove('storm', 'cold'); $('kill').classList.remove('go'); Sound.unlock(); Sound.startMusic(); View.reset(); View.cut(); setPause(false); keys.clear(); fireHeld = false; dropStick();
+    streak = 0; slowT = 0; dead = 0; hitAt2 = -1; quick = false; document.body.classList.remove('crash', 'boom'); killAt = hitAt = -99; document.body.classList.remove('storm', 'cold'); $('kill').classList.remove('go'); Sound.unlock(); Sound.startMusic(); View.reset(); View.cut(); setPause(false); keys.clear(); dropStick();
     g = Sim.create(); g.balloons[0].heading = 0; show('play'); hud(true);
     $('start').blur(); $('again').blur();
   }
@@ -56,7 +56,7 @@
   }
 
   // ---- 操作 ----
-  const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'f' };
+  const KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
   addEventListener('keydown', e => {
     if (mode !== 'play' || e.ctrlKey || e.metaKey) return;
     if (e.code === 'KeyP' || e.code === 'Escape') { setPause(!paused); return; }
@@ -77,11 +77,8 @@
     nub.style.transform = `translate(${x}px,${y}px)`; const z = v => Math.abs(v) < .16 ? 0 : v; stick.x = z(x / m); stick.y = z(-y / m);
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('view').addEventListener(ev, e => { if (e.pointerId === stick.id) dropStick(); });
-  const fb = $('fire');
-  fb.addEventListener('pointerdown', e => { e.preventDefault(); fireHeld = true; try { fb.setPointerCapture(e.pointerId); } catch { } });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) fb.addEventListener(ev, () => { fireHeld = false; });
   addEventListener('contextmenu', e => { if (mode === 'play') e.preventDefault(); });
-  addEventListener('blur', () => { keys.clear(); fireHeld = false; });
+  addEventListener('blur', () => { keys.clear(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') setPause(true); else Sound.suspend(); } else if (mode === 'end') Sound.unlock(); });
 
   $('start').onclick = start; $('again').onclick = start; $('home').onclick = $('quit').onclick = toTitle; $('share').onclick = share;
@@ -112,47 +109,57 @@
     if (last.hp !== b.hp) { last.hp = b.hp; [...$('hp').children].forEach((e, i) => e.classList.toggle('off', i >= b.hp)); $('hp').setAttribute('aria-label', b.hp + '/' + C.PLAYER_HP); }
     for (const e of $('fx').children) { const k = e.dataset.k, v = b[k], q = Math.ceil(v * 5); if (last[k] !== q) { last[k] = q; e.hidden = !q; e.lastElementChild.style.width = v / C[k.toUpperCase()] * 100 + '%'; } }
     const out = Math.hypot(b.x, b.z) > g.zone; if (last.cold !== b.slow > 0) { last.cold = b.slow > 0; document.body.classList.toggle('cold', last.cold); } if (last.out !== out) { last.out = out; document.body.classList.toggle('storm', out); }
-    const tg = Sim.findTarget(g, b), p = tg && View.project(tg), lk = $('lock');
-    if (p) { const s = Math.max(34, Math.min(110, 6200 / p.d * (innerHeight / 900))); lk.hidden = false; lk.style.width = lk.style.height = s + 'px'; lk.style.transform = `translate(${p.x - s / 2}px,${p.y - s / 2}px)`; } else lk.hidden = true;
     const now = performance.now(); if (now - radarT > (lite ? 100 : 40)) { radarT = now; radar(b); }
   }
 
   // 仕留めた瞬間: 一拍止まってからスロー、閃光、寄り、上昇音。続けて落とすほど派手になる
   let combo = 0, hitAt = -9, streak = 0, killAt = -99, slowT = 0;
   function killed() {
-    streak = time - killAt < 9 ? streak + 1 : 1; killAt = time; const n = Math.min(streak, 5);
-    slowT = reduced ? 0 : .62; if (!reduced) { View.punch(9 + n * 1.5); View.shake(.8 + n * .15); }
+    const gap = time - killAt; streak = gap < 9 ? streak + 1 : 1; killAt = time; const n = Math.min(streak, 5);
+    slowT = reduced ? 0 : gap > 2.5 ? .62 : .14;                 // 立て続けに落とすときは、流れを止めない
+    if (!reduced) { View.punch(9 + n * 1.5); View.shake(.8 + n * .15); }
     Sound.play('kill', .95, 1 + (n - 1) * .122); if (navigator.vibrate) try { navigator.vibrate([30, 30, 70]); } catch { }
-    const k = $('kill'); k.style.setProperty('--n', 1 + (n - 1) * .13); k.innerHTML = `<b>${t('down')}${streak > 1 ? ` <i>×${streak}</i>` : ''}</b><span>+${C.PTS.kill}</span>`;
-    const w = k.firstChild.offsetWidth; if (w > innerWidth * .92) k.firstChild.style.fontSize = `calc(clamp(40px,10vmin,92px)*${(1 + (n - 1) * .13) * innerWidth * .92 / w})`;   // 長い言語は幅に収める
+    const k = $('kill'); k.style.setProperty('--n', 1 + (n - 1) * .08); k.innerHTML = `<b>${t('down')}${streak > 1 ? ` <i>×${streak}</i>` : ''}</b><span>+${C.PTS.kill}</span>`;
+    const w = k.firstChild.offsetWidth; if (w > innerWidth * .92) k.firstChild.style.fontSize = `calc(clamp(34px,8vmin,72px)*${(1 + (n - 1) * .08) * innerWidth * .92 / w})`;   // 長い言語は幅に収める
     k.classList.remove('go'); void k.offsetWidth; k.classList.add('go');
   }
   View.onwreck = p => { if (mode === 'title') return; const b = Sim.me(g), v = Math.max(0, 1 - Math.hypot(p.x - b.x, p.z - b.z) / 150); Sound.play('explode', v); if (!reduced && v > .3) View.shake(v); };
+  // 自機の墜落: 被弾の一瞬を止めて見せ、落下を追い、激突でもう一度ゆっくりにする
+  let dead = 0, hitAt2 = -1, quick = false;
+  const pace = () => { if (reduced || !g.over || g.won || mode === 'title') return 1; if (hitAt2 >= 0) { const h = dead - hitAt2; return h < .5 ? .16 : Math.min(1, .16 + (h - .5) * 1.4); } return dead < .45 ? .07 : Math.min(1, .3 + (dead - .45) * 1.5); };
+  View.onhero = () => { hitAt2 = dead; Sound.play('wreck', 1); if (!reduced) { View.shake(2.6); if (navigator.vibrate) try { navigator.vibrate([200, 60, 120]); } catch { } } document.body.classList.add('boom'); };
+  const hurry = e => { if (mode === 'play' && g.over && !g.won && dead > 2 && !e.repeat) quick = true; };
+  addEventListener('pointerdown', hurry); addEventListener('keydown', hurry);
+  let coinRun = 0, coinAt = -9;
+  const pop = (e, v) => { View.boom(e.x, e.y, e.z); if (mode !== 'title') Sound.play('boom', v, .85 + Math.random() * .3); };
   function events() {
     const b = Sim.me(g), live = mode !== 'title', vol = e => live ? Math.max(0, 1 - Math.hypot(e.x - b.x, e.z - b.z) / 130) : 0;
     for (const e of g.events) {
-      if (e.type === 'shot') { if (live) e.me ? Sound.play('shot', .5, .95 + Math.random() * .1) : Sound.play('enemy', vol(e) * .35); }
-      if (e.type === 'hit') { View.burst(e.x, e.y, e.z, 7, ['#fff', '#ffcf6a'], 9, .45); if (e.b.me && live) { Sound.play('hurt', .8); if (!reduced) View.shake(.7); document.body.classList.remove('ouch'); void document.body.offsetWidth; document.body.classList.add('ouch'); } else if (e.mine && live) { combo = time - hitAt < 1.5 ? combo + 1 : 0; hitAt = time; Sound.play('tick', .75, 1 + Math.min(combo, 5) * .12); const l = $('lock'); l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); } }
-      if (e.type === 'spark') View.burst(e.x, e.y, e.z, 3, '#e8caa4', 5, .4);
+      if (e.type === 'shot') { if (live) Sound.play('shot', e.me ? .5 : vol(e) * .4, .9 + Math.random() * .25); }
+      if (e.type === 'hit') { View.burst(e.x, e.y, e.z, 7, ['#fff', '#ffcf6a'], 9, .45); if (e.why === 'shot') pop(e, e.b.me || e.mine ? .8 : vol(e) * .5); if (e.b.me && live) { Sound.play('hurt', .8); if (!reduced) View.shake(.7); document.body.classList.remove('ouch'); void document.body.offsetWidth; document.body.classList.add('ouch'); } else if (e.mine && live) { combo = time - hitAt < 1.5 ? combo + 1 : 0; hitAt = time; Sound.play('tick', .75, 1 + Math.min(combo, 5) * .12); } }
+      if (e.type === 'spark') { View.burst(e.x, e.y, e.z, 8, ['#e8caa4', '#ffb52a'], 12, .5); pop(e, vol(e) * .4); }
       if (e.type === 'guard') { View.burst(e.x, e.y, e.z, 5, '#6fc4ff', 12, .4); if (live) Sound.play('guard', vol(e) * .6); }
-      if (e.type === 'down') { View.wreck(e.b); if (live) Sound.play('pop', e.b.me ? 1 : e.mine ? .9 : vol(e) * .5); if (e.mine && live) killed(); }
+      if (e.type === 'down') { View.wreck(e.b, live); if (live) Sound.play('pop', e.b.me ? 1 : e.mine ? .9 : vol(e) * .5); if (e.mine && live) killed(); }
       if (e.type === 'rumble') Sound.play('rumble', vol(e));
       if (e.type === 'fly') Sound.play('launch', vol(e) * .7);
       if (e.type === 'smash') { View.burst(e.x, e.y, e.z, 26, ['#e6c79f', '#b98a68', '#7d6153'], 18, 1.6); Sound.play('smash', vol(e)); }
-      if (e.type === 'take') { View.burst(e.x, e.y, e.z, 26, e.kind === 'gold' ? ['#ffd23e', '#fff0a8'] : ['#fff1e6', '#f59fb4'], 14, 1); if (e.me && live) { Sound.play(e.kind, .8); toast(`${t(e.kind)} +${C.PTS[e.kind]}`, e.kind); } }
+      if (e.type === 'take') { View.burst(e.x, e.y, e.z, 26, e.kind === 'gold' ? ['#ffd23e', '#fff0a8'] : e.kind === 'green' ? ['#86c26a', '#e6ffd6'] : ['#fff1e6', '#f59fb4'], 14, 1); if (e.me && live) { Sound.play(e.kind === 'green' ? 'soft' : e.kind, .8); toast(`${t(e.kind)}${C.PTS[e.kind] ? ' +' + C.PTS[e.kind] : ''}`, e.kind); } }
       if (e.type === 'crash') {                                // 近いほど大きく、画面も揺れる
         const v = vol(e), k = e.s.shard ? .5 : 1; View.crash(e.s, e.x, e.y, e.z); Sound.play({ soft: 'splat', red: 'explode' }[e.s.kind] || 'crash', Math.pow(v, .7) * 1.3 * k, .92 + Math.random() * .16); if (e.s.kind === 'blue') Sound.play('ice', v);
         if (live && !reduced && v > .3) View.shake(v * 1.5 * k);
       }
+      if (e.type === 'bolt') { View.bolt(e.x, e.y, e.z); pop(e, 0); if (live) { Sound.play('thunder', Math.max(.25, vol(e))); if (!reduced) View.shake(1); } }
+      if (e.type === 'near' && live) { Sound.play('near', .8); toast(`${t('near')} +${C.PTS.near}`, 'near'); if (!reduced) View.shake(.5); }
+      if (e.type === 'rush' && live) { Sound.play('rumble', 1, .7); if (!reduced) View.shake(1.1); }
       if (e.type === 'split') { View.burst(e.x, e.y, e.z, 26, ['#a673cf', '#6b4a86', '#d9c3a2'], 20, 1.2); View.smoke(e.x, e.y, e.z, 8, '#c9b2dd', 9, 9, 2, 1.2); Sound.play('smash', vol(e)); }
       if (e.type === 'item') {
         View.burst(e.x, e.y, e.z, e.kind === 'coin' ? 8 : 20, [Icons.COLOR[e.kind], '#fff'], 14, .6);
-        if (e.me && live) { Sound.play(e.kind === 'coin' ? 'coin' : e.kind === 'heal' ? 'soft' : 'item', .7); if (t(e.kind)) toast(t(e.kind), e.kind); }
+        if (e.me && live) { Sound.play({ coin: 'coin', fire: 'fire', vacuum: 'vacuum' }[e.kind] || 'item', .7); if (e.kind === 'coin') coinRun = time - coinAt < 1.2 ? coinRun + 1 : 0, coinAt = time; if (t(e.kind)) toast(t(e.kind), e.kind); }
         else if (live && ((e.kind === 'freeze' && b.slow > 0) || (e.kind === 'blast' && vol(e) > .5))) toast(t(e.kind), e.kind);
         if (e.kind === 'freeze') { View.wave(e.b.x, e.b.y, e.b.z, 120, '#8fe0ff', 1); Sound.play('ice', e.me ? 1 : vol(e)); }
         if (e.kind === 'blast') { View.wave(e.b.x, e.b.y, e.b.z, C.BLAST_R * .55, '#ff9a3a', .7); View.smoke(e.b.x, e.b.y, e.b.z, 14, '#ffb060', 13, 34, 2, .8); View.burst(e.b.x, e.b.y, e.b.z, 40, ['#ffb52a', '#fff0a8', '#4a3a36'], 46, 1, 0); Sound.play('explode', e.me ? 1 : vol(e)); if (live && !reduced) View.shake(e.me ? 1 : vol(e)); }
       }
-      if (e.type === 'over') { Sound.stopMusic(); Sound.play('over', .8); if (!reduced) View.shake(1.2); }
+      if (e.type === 'over') { Sound.stopMusic(); Sound.play('doom', 1); dead = 0; hitAt2 = -1; slowT = 0; dropStick(); $('toast').classList.remove('go'); document.body.classList.remove('storm', 'cold'); document.body.classList.add('crash'); if (!reduced) { View.shake(1); if (navigator.vibrate) try { navigator.vibrate(120); } catch { } } }
       if (e.type === 'win') { Sound.stopMusic(); Sound.play('win', .9); }
     }
     g.events.length = 0;
@@ -163,20 +170,26 @@
   function frame(now) {
     requestAnimationFrame(frame);
     if (lite && mode === 'title' && (skip ^= 1)) return;         // タイトルの背景は半分の頻度で十分
-    const raw = Math.min(.25, (now - prev) / 1000), dt = Math.min(.1, raw) * (slowT > 0 ? (slowT > .5 ? .06 : .4) : 1); prev = now; slowT -= raw;
+    const raw = Math.min(.25, (now - prev) / 1000), dt = Math.min(.1, raw) * (slowT > 0 ? (slowT > .5 ? .06 : .4) : 1) * pace(); prev = now; slowT -= raw;
     if (paused || document.hidden) return;
     if (ready && mode === 'play' && raw < .2) { frames++; if (raw > .024) slow++; if (frames >= 60) { if (slow > 30) View.slower(); frames = slow = 0; } }
     time += dt;
     const b = Sim.me(g);
     if (mode === 'play' && !g.over) {
       const h = keys.has('r') - keys.has('l'), v = keys.has('u') - keys.has('d');
-      b.input = { turn: h || stick.x, climb: v || stick.y, fire: fireHeld || keys.has('f') };
+      b.input = { turn: h || stick.x, climb: v || stick.y };
     }
     for (let left = dt; left > .0005;) { const s = Math.min(left, 1 / 30); Sim.step(g, s); left -= s; }
     events(); View.sync(g, dt, time);
     if (mode === 'title' && g.over && (endT += dt) > 3) { endT = 0; View.reset(); g = Sim.create({ demo: true }); }
     if (mode === 'play') {
-      if (g.over) { if ((endT += dt) > 1.3) { endT = 0; const best = Math.max(g.score, +store.get('best') || 0); store.set('best', best); show('end'); result(); } }
+      let done = false;
+      if (g.over && !g.won) {
+        const was = dead; dead += raw; if (was < .4 && dead >= .4 && hitAt2 < 0) Sound.play('fall', .75);
+        if (hitAt2 >= 0 && was - hitAt2 < 1.1 && dead - hitAt2 >= 1.1) Sound.play('over', .8);
+        done = quick || dead > 9 || (hitAt2 >= 0 && dead - hitAt2 > 2.4);
+      }
+      if (g.over) { if (g.won ? (endT += dt) > 1.3 : done) { quick = false; endT = 0; const best = Math.max(g.score, +store.get('best') || 0); store.set('best', best); show('end'); result(); } }
     }
     if (g.won && Math.random() < dt * 14) { const p = View.SKINS[Math.floor(Math.random() * 8)].slice(0, 3); View.burst(b.x + (Math.random() - .5) * 24, b.y + 9, b.z + (Math.random() - .5) * 24, 6, p, 6, .5, 2); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('go');

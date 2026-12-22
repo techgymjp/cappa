@@ -23,10 +23,17 @@ const Sound = (() => {
   const chord = (o, fs, gap, d, v, type) => fs.forEach((f, i) => tone(o, { t: i * gap, f, d, v, type }));
 
   const DEF = {
-    shot: [.16, o => { tone(o, { f: 760, to: 210, d: .14, v: .3, type: 'triangle' }); hiss(o, { d: .05, v: .2, f: 3000 }); }],
-    enemy: [.16, o => tone(o, { f: 380, to: 130, d: .14, v: .22, type: 'triangle' })],
+    shot: [.7, o => { tone(o, { f: 190, to: 60, d: .14, v: .7 }); hiss(o, { d: .65, v: .75, f: 700, to: 4200, type: 'bandpass', q: 1.1, a: .03 }); hiss(o, { d: .08, v: .6, f: 5000 }); }],
+    thunder: [2, o => { hiss(o, { d: .12, v: 1, f: 9500, type: 'highpass' }); hiss(o, { t: .03, d: .5, v: 1, f: 6500, to: 500 }); tone(o, { f: 110, to: 24, d: 1.7, v: .9 }); hiss(o, { t: .1, d: 1.8, v: .8, f: 700, to: 60 }); }],
+    fire: [1.3, o => { hiss(o, { d: 1.2, v: 1, f: 300, to: 2600, a: .12 }); tone(o, { f: 80, to: 240, d: .5, v: .7, type: 'sawtooth' }); hiss(o, { d: .2, v: .8, f: 5000 }); }],
+    vacuum: [2.2, o => { tone(o, { f: 90, to: 420, d: 2.1, v: .3, type: 'sawtooth', a: .3 }); hiss(o, { d: 2.1, v: .8, f: 500, to: 2600, type: 'bandpass', q: 1.5, a: .3 }); }],
+    near: [.6, o => { hiss(o, { d: .3, v: .6, f: 900, to: 5000, type: 'bandpass', q: 2, a: .08 }); [988, 1319, 1760].forEach((f, i) => tone(o, { t: .08 + i * .05, f, d: .35, v: .28, type: 'triangle' })); }],
+    boom: [.9, o => { tone(o, { f: 180, to: 36, d: .5, v: 1 }); hiss(o, { d: .75, v: .9, f: 3600, to: 110 }); hiss(o, { d: .06, v: .8, f: 9000 }); }],
     hit: [.2, o => { hiss(o, { d: .12, v: .4, f: 1800, to: 400 }); tone(o, { f: 240, to: 120, d: .16, v: .4 }); }],
     hurt: [.4, o => { tone(o, { f: 190, to: 60, d: .36, v: .7, type: 'sawtooth' }); hiss(o, { d: .2, v: .5, f: 900, to: 200 }); }],
+    doom: [1.6, o => { hiss(o, { d: .09, v: 1, f: 9000 }); tone(o, { f: 150, to: 24, d: 1.3, v: 1 }); tone(o, { f: 880, to: 70, d: .5, v: .35, type: 'sawtooth' }); hiss(o, { t: .04, d: .7, v: .8, f: 5200, to: 700, type: 'bandpass', q: 1.5 }); hiss(o, { t: .1, d: 1.4, v: .6, f: 900, to: 120 }); }],
+    fall: [3, o => { tone(o, { f: 1250, to: 210, d: 2.95, v: .3, a: .3 }); tone(o, { f: 1262, to: 204, d: 2.95, v: .2, a: .3, type: 'triangle' }); for (let i = 0; i < 6; i++) hiss(o, { t: i * .48, d: .62, v: .22 + i * .1, f: 500 + i * 260, to: 900 + i * 420, type: 'bandpass', q: 1.2, a: .2 }); for (let i = 0; i < 46; i++) hiss(o, { t: Math.random() * 2.9, d: .03 + Math.random() * .03, v: .2 + Math.random() * .25, f: 2600 + Math.random() * 3000 }); }],
+    wreck: [3.4, o => { hiss(o, { d: .25, v: 1, f: 9000 }); tone(o, { f: 160, to: 20, d: 2.2, v: 1 }); tone(o, { f: 74, to: 22, d: 2.8, v: .8, type: 'sawtooth' }); hiss(o, { d: 3.2, v: 1, f: 4200, to: 50 }); hiss(o, { t: .16, d: 1.4, v: .8, f: 1600, to: 90 }); for (let i = 0; i < 20; i++) { const t = .45 + Math.random() * 2; hiss(o, { t, d: .07, v: .3, f: 1500 + Math.random() * 2500, type: 'bandpass', q: 3 }); if (i < 7) tone(o, { t, f: 900 + Math.random() * 1500, to: 500, d: .22, v: .1, type: 'triangle' }); } }],
     tick: [.12, o => { tone(o, { f: 1500, to: 900, d: .06, v: .5, type: 'square' }); hiss(o, { d: .05, v: .7, f: 5000 }); tone(o, { f: 260, to: 90, d: .11, v: .7 }); }],
     kill: [1.5, o => { hiss(o, { d: .1, v: 1, f: 9000 }); tone(o, { f: 190, to: 34, d: .7, v: 1 }); tone(o, { f: 95, to: 30, d: .9, v: .6, type: 'sawtooth' }); [587, 740, 880, 1175, 1480, 1760].forEach((f, i) => { tone(o, { t: .07 + i * .055, f, d: .7, v: .26, type: 'triangle' }); tone(o, { t: .07 + i * .055, f: f * 2, d: .3, v: .09, type: 'square' }); }); }],
     pop: [.9, o => { hiss(o, { d: .3, v: .9, f: 2600, to: 200 }); tone(o, { f: 900, to: 140, d: .85, v: .3, type: 'triangle' }); }],

@@ -1,6 +1,6 @@
 // アイテムと岩の絵（3D のアイテム、画面表示、遊び方ページで共用）
 const Icons = (() => {
-  const COLOR = { rapid: '#e8432e', shield: '#1f5fd0', boost: '#f08a12', freeze: '#23a5c9', blast: '#f0781e', coin: '#f2b418', soft: '#f3a7b5', gold: '#e9b020', rock: '#b98a64', red: '#c8402c', blue: '#4a93c4', purple: '#8257a8', green: '#5f9c4c', heal: '#e23a50' };
+  const COLOR = { fire: '#ff7a1a', vacuum: '#8b5cf0', thunder: '#ffd52e', rapid: '#e8432e', shield: '#1f5fd0', boost: '#f08a12', freeze: '#23a5c9', blast: '#f0781e', coin: '#f2b418', soft: '#f3a7b5', gold: '#e9b020', rock: '#b98a64', red: '#c8402c', blue: '#4a93c4', purple: '#8257a8', green: '#5f9c4c' };
   const cache = {};
   function eye(x, r) { for (const [c, k] of [['#1746ad', 1], ['#fff', .68], ['#5cc3ee', .46], ['#111c3a', .23]]) { x.fillStyle = c; x.beginPath(); x.arc(0, 0, r * k, 0, 7); x.fill(); } }
   function draw(kind, size = 128) {

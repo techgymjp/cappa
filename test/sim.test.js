@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert');
 const Sim = require('../js/sim.js'), { C } = Sim, dt = 1 / 60;
 const run = (g, sec, input) => { for (let i = 0; i < sec * 60 && !g.over; i++) { if (input) input(g); Sim.step(g, dt); } return g; };
-const lone = () => { const g = Sim.create({ rng: Sim.seeded(5) }); g.rocks = []; g.wait = g.wait.map(() => 1e9); g.itemT = 1e9; g.balloons.slice(2).forEach(b => b.alive = false); return g; };
+const lone = () => { const g = Sim.create({ rng: Sim.seeded(5) }); g.rocks = []; g.items = []; g.wait = g.wait.map(() => 1e9); g.itemT = 1e9; g.balloons.slice(2).forEach(b => b.alive = false); return g; };
 const rockAt = (b, kind) => ({ id: 999, kind, x: b.x, z: b.z, r: 6, h: 26, gy: 0, y: b.y - 18, t0: 0, t1: 1, state: 'stand', stand: 99, t: 0, v: 0, seed: 0 });
 
 test('ただの岩は即ゲームオーバー、ソフトクリームと黄金はボーナス', () => {
@@ -38,14 +38,15 @@ test('奇岩の色ごとの役割', () => {
   assert.equal(near('rock').hp, C.PLAYER_HP); assert.equal(near('red').hp, C.PLAYER_HP - 1); assert.ok(near('blue').slow > 0);
   const [p, ps] = launch('purple'); run(p, C.GROW + C.RUMBLE + 3.2, p.keep); assert.ok(ps.dead); assert.equal(p.rocks.filter(r => r.shard).length, 5);
   const [o, os] = launch('gold'); run(o, C.GROW + C.RUMBLE + 6, o.keep); assert.equal(os.state, 'float'); assert.equal(o.items.filter(i => i.kind === 'coin').length, 6);
-  const [e, es] = launch('green'); es.stand = 99; run(e, C.GROW + .5, e.keep); const y = es.y + es.h * .85;
-  e.shots.push({ id: 1, by: e.balloons[0], x: es.x, y, z: es.z, vx: 0, vy: 0, vz: 0, life: 1 }); e.keep(); Sim.step(e, dt); assert.ok(es.dead); assert.equal(e.items[0].kind, 'heal');
+  const h = lone(), hb = Sim.me(h); hb.hp = 1; h.rocks.push(rockAt(hb, 'green')); Sim.step(h, dt); assert.equal(hb.hp, C.PLAYER_HP, '緑は触れると満タン');
 });
-test('ライバルは素手では撃たず、自機を押しもしない。連射を取ったときだけ撃つ', () => {
+test('だれも素手では撃たず、自機を押しもしない。ミサイルは取った数秒だけ自動で飛び、追いかけて当たる', () => {
   const g = lone(), [b, r] = g.balloons; r.alive = true;
-  const pin = () => { Object.assign(r, { x: b.x + 3, z: b.z + 40, y: b.y, heading: 0 }); };
+  const pin = () => { Object.assign(b, { x: 0, z: 100, y: 60, zoneT: 0 }); Object.assign(r, { x: 45, z: 60, y: 55, zoneT: 0 }); };
   for (let i = 0; i < 180; i++) { pin(); Sim.step(g, dt); } assert.equal(g.shots.length, 0); assert.equal(b.hp, C.PLAYER_HP);
-  r.rapid = 5; r.ai.t = 0; let n = 0; for (let i = 0; i < 180; i++) { pin(); Sim.step(g, dt); n += g.shots.length; } assert.ok(n > 0);
+  r.hp = 99; b.rapid = C.RAPID; let n = 0; for (let i = 0; i < 60 * (C.RAPID + 1); i++) { pin(); Sim.step(g, dt); n += g.events.filter(e => e.type === 'shot').length; g.events.length = 0; }
+  assert.ok(n > 20 && n < 40, '連射 ' + n); assert.ok(r.hp < 99 - n, '半分以上は当たる'); assert.equal(b.rapid, 0); const m = n; for (let i = 0; i < 60; i++) { pin(); Sim.step(g, dt); n += g.events.filter(e => e.type === 'shot').length; } assert.equal(n, m, '時間が過ぎたら止まる');
+  r.rapid = 5; r.cd = 0; g.shots = []; pin(); Sim.step(g, dt); assert.ok(g.shots.length > 0);
   const h = lone(), [p, q] = h.balloons; q.alive = true; Object.assign(q, { x: p.x + 1, y: p.y, z: p.z + 6 }); const x = p.x; Sim.step(h, dt); assert.ok(Math.abs(p.x - x) < .01);
 });
 test('落下物に当たるとソフトクリームでもゲームオーバー', () => {
@@ -54,17 +55,28 @@ test('落下物に当たるとソフトクリームでもゲームオーバー',
     s.y = b.y + 12 - s.h * s.t0; g.rocks.push(s); run(g, 2, () => { b.vx = b.vz = 0; s.x = b.x; s.z = b.z; }); assert.ok(g.over); assert.equal(g.why, 'rock');
   }
 });
-test('最後の1機を撃ち落とすとゲームクリア', () => {
+test('最後の1機をミサイルで落とすとゲームクリア', () => {
   const g = lone(), [b, r] = g.balloons;
-  run(g, 20, () => { Object.assign(b, { zoneT: 0, x: 0, z: 40, y: 60, heading: 0 }); Object.assign(r, { x: 0, z: 0, y: 60, cd: 9 }); b.input.fire = true; });
+  run(g, 20, () => { Object.assign(b, { zoneT: 0, x: 0, z: 40, y: 60, heading: 0 }); Object.assign(r, { x: 0, z: 0, y: 60, cd: 9 }); b.rapid = 5; });
   assert.ok(g.won); assert.equal(g.rank, 1); assert.equal(g.kills, 1); assert.equal(g.score, C.PTS.kill + C.PTS.win);
+});
+test('炎: 触れたライバルは爆発。ライバルの炎は前からだけ当たり、後ろからは当たらない', () => {
+  const put = (mine, dz) => { const g = lone(), [b, r] = g.balloons; r.alive = true; g.balloons[2].alive = true; Object.assign(b, { x: 0, z: 60, y: 60, heading: 0 }); Object.assign(r, { x: 0, z: 60 + dz, y: 60 }); (mine ? b : r).fire = 5; Sim.step(g, dt); return [g, b, r]; };
+  const [g, , r] = put(true, -9); assert.ok(!r.alive); assert.equal(g.kills, 1);
+  assert.equal(put(false, -8)[1].hp, C.PLAYER_HP - 2); assert.equal(put(false, 8)[1].hp, C.PLAYER_HP);
+});
+test('掃除機はまわりのアイテムを吸い込み、雷は近くの3機に落ちる', () => {
+  const g = lone(), b = Sim.me(g); Object.assign(b, { x: 0, z: 0, y: 60 }); g.items = [0, 1, 2, 3].map(i => ({ id: 900 + i, kind: 'coin', x: 40 * Math.cos(i * 1.57), z: 40 * Math.sin(i * 1.57), y: 60, t: 1 })); b.vacuum = C.VACUUM; run(g, 3, () => { b.x = b.z = 0; b.y = 60; }); assert.equal(g.score, 4 * C.PTS.coin);
+  const h = lone(), p = Sim.me(h); h.balloons.slice(1, 7).forEach((o, i) => Object.assign(o, { alive: true, x: p.x + 20 + i * 9, z: p.z, y: p.y })); h.items.push({ id: 1, kind: 'thunder', x: p.x, y: p.y, z: p.z, t: 1 }); Sim.step(h, dt); assert.equal(h.kills, 3);
+});
+test('落下物をぎりぎりでよけるとボーナス', () => {
+  const g = lone(), b = Sim.me(g); Object.assign(b, { x: 0, z: 0, y: 60 }); g.rocks.push({ ...rockAt(b, 'rock'), state: 'fly', x: 15, z: 0, vx: 0, vz: 0, v: -10, y: 80, tx: 15, tz: 0 }); run(g, 3, () => { b.x = b.z = 0; b.y = 60; }); assert.ok(!g.over); assert.equal(g.score, C.PTS.near);
 });
 test('自機の出発直後は安全', () => {
   for (let s = 1; s < 30; s++) assert.ok(!run(Sim.create({ rng: Sim.seeded(s) }), 3).over);
 });
-test('開始直後から撃てる', () => {
-  const g = Sim.create({ rng: Sim.seeded(1) }); Sim.me(g).input.fire = true; Sim.step(g, dt);
-  assert.equal(g.shots.filter(s => s.by.me).length, 1);
+test('出発して数秒でミサイルを拾える', () => {
+  const g = run(Sim.create({ rng: Sim.seeded(1) }), 5); assert.ok(Sim.me(g).rapid > 0);
 });
 test('アイテムは触れた瞬間に発動する', () => {
   const use = (kind, prep = () => {}) => { const g = lone(), b = Sim.me(g); prep(g, b); g.items.push({ kind, x: b.x, y: b.y, z: b.z, t: 1 }); Sim.step(g, dt); return [g, b]; };
@@ -75,7 +87,7 @@ test('アイテムは触れた瞬間に発動する', () => {
 });
 test('右入力で右へ、左入力で左へ、上下もそのまま動く', () => {
   for (const [turn, climb] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const g = lone(), b = Sim.me(g), x = b.x, y = b.y; b.input = { turn, climb, fire: false }; run(g, .8);
+    const g = lone(), b = Sim.me(g), x = b.x, y = b.y; b.input = { turn, climb }; run(g, .8);
     if (turn) assert.ok((b.x - x) * turn > 4); else assert.ok((b.y - y) * climb > 4);
   }
 });
