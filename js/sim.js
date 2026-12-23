@@ -362,6 +362,14 @@ const Sim = (() => {
   }
   function smash(g, s) { s.dead = true; emit(g, 'smash', { s, x: s.x, y: Math.max(s.gy, s.y + s.h * ((s.t0 || 0) + (s.t1 || 1)) / 2), z: s.z }); }
 
+  // 墜落したその場の近くで復活する。残りの数やスコアはそのまま、体力は満タンで、しばらくお守りが効く
+  function revive(g) {
+    const b = me(g); let x = b.x, z = b.z; const far = hyp(x, z), max = g.zone * .7; if (far > max) { x *= max / far; z *= max / far; }
+    for (let i = 0; i < 60 && innerStatics.some(s => hyp(s.x - x, s.z - z) < s.r + 14); i++) { const a = i * 2.4, d = 4 + i * 1.6; x = b.x * Math.min(1, max / (far || 1)) + Math.cos(a) * d; z = b.z * Math.min(1, max / (far || 1)) + Math.sin(a) * d; }
+    Object.assign(b, { x, z, y: Math.max(42, ground(x, z) + 22), vx: 0, vy: 0, vz: 0, bank: 0, heading: Math.atan2(-x, z), alive: true, hp: C.PLAYER_HP, shield: C.SHIELD, slow: 0, zoneT: 0, hurt: 0, cd: 0, age: 0, input: { turn: 0, climb: 0 } });
+    g.over = false; g.why = ''; g.shots = []; g.events.length = 0;
+  }
+
   function step(g, dt) {
     g.time += dt;
     for (const s of [...g.rocks]) moveRock(g, s, dt);
@@ -460,6 +468,6 @@ const Sim = (() => {
     g.shots = g.shots.filter(s => s.life > 0);
   }
 
-  return { C, CUT, ITEM_KINDS, ROCKS, level, WEATHER, left, hard, clamp, smooth, wrap, seeded, noise, fbm, ground, profile, statics, sites, create, me, alive, forward, touches, sprout, step };
+  return { C, CUT, ITEM_KINDS, ROCKS, level, WEATHER, left, hard, clamp, smooth, wrap, seeded, noise, fbm, ground, profile, statics, sites, create, me, alive, forward, touches, sprout, step, revive };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

@@ -1,7 +1,8 @@
 (() => {
   const $ = id => document.getElementById(id), { C } = Sim, t = I18N.t;
   const params = new URLSearchParams(location.search);
-  const touch = params.has('touch') || (matchMedia('(hover: none) and (pointer: coarse)').matches);
+  const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()), plugin = n => NATIVE && window.Capacitor.Plugins ? window.Capacitor.Plugins[n] : null;   // Android アプリの中か
+  const touch = NATIVE || params.has('touch') || (matchMedia('(hover: none) and (pointer: coarse)').matches);
   const lite = params.has('lite') || touch, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const store = { get(k) { try { return localStorage.getItem('cappa.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('cappa.' + k, v); } catch { } } };
   document.documentElement.classList.toggle('touch', touch);
@@ -17,6 +18,7 @@
     document.querySelectorAll('[data-tl]').forEach(e => e.setAttribute('aria-label', t(e.dataset.tl)));
     $('lang').value = I18N.lang; $('start').textContent = t(ready ? 'start' : 'loading');
     howto(); if (mode === 'end') result();
+    $('privacy').href = `https://techgym.jp/privacy-policy${I18N.lang === 'ja' ? '' : '-en'}/`;
   }
   function howto() {
     const row = k => `<li><i data-icon="${k}"></i><div><b>${t(k)}</b><span>${t(k + 'D')}</span></div></li>`;
@@ -30,28 +32,49 @@
   $('lang').onchange = e => { setLang(e.target.value); store.set('lang', I18N.lang); };
 
   // ---- 画面の切り替え ----
-  function show(m) { mode = m; document.body.dataset.mode = m; }
+  const ui = () => Ads.banner(mode === 'title' || mode === 'end' || paused);                       // バナーはプレイ中には出さない
+  function show(m) { mode = m; document.body.dataset.mode = m; ui(); }
+  // 画面を移るときの全画面広告（アプリだけ）。見終わってから先へ進む
+  let busy = false;
+  async function viaAd(go) {
+    if (!NATIVE) return go(); if (busy) return;
+    busy = true; try { await Ads.interstitial(); } finally { busy = false; } go();
+  }
+  // 墜落のあと、広告を見るとその場で復活できる（アプリだけ、1ゲーム5回まで）
+  const CONTINUES = 5; let contT = 0;
+  function gameover() { if (Ads.rewardReady && g.continues < CONTINUES) { contT = 8; $('cLeft').textContent = `${t('stage')} ${g.stage}  ${t('left')} ${Sim.left(g)}`; show('cont'); } else ending(); }
+  function ending() { show('end'); result(); }
+  async function watch() {
+    if (busy || mode !== 'cont') return; busy = true; let ok = false; try { ok = await Ads.reward(); } finally { busy = false; }
+    if (!ok) { Sound.unlock(); return ending(); }
+    Sim.revive(g); g.continues++; enter(t('cont'));
+  }
   function toTitle() { document.body.classList.remove('crash', 'boom'); Sound.stopMusic(); setPause(false); View.reset(); g = Sim.create({ demo: true }); View.weather(g.weather.id); show('title'); }
   // 残った体力に2つ足して次のステージへ。スコアと撃墜数は持ち越す
-  function next() { start({ stage: g.stage + 1, score: g.score, kills: g.kills, hp: Math.min(C.PLAYER_HP, Sim.me(g).hp + 2) }); }
+  function next() { viaAd(() => start({ stage: g.stage + 1, score: g.score, kills: g.kills, hp: Math.min(C.PLAYER_HP, Sim.me(g).hp + 2), continues: g.continues })); }
   function banner(html) { const k = $('kill'); k.style.setProperty('--n', 1); k.innerHTML = html; fit(k, 1, innerWidth > innerHeight ? .5 : .92); k.classList.remove('go'); void k.offsetWidth; k.classList.add('go'); }
   function fit(k, n, max = .92) { const w = k.firstChild.offsetWidth; if (w > innerWidth * max) k.firstChild.style.fontSize = `calc(clamp(34px,8vmin,72px)*${n * innerWidth * max / w})`; }   // 長い言語は幅に収める
   function start(carry) {
     if (!ready) return;
+    g = Sim.create(carry && carry.stage ? carry : {}); g.continues = (carry && carry.continues) || 0; enter(`${t('stage')} ${g.stage}`);
+  }
+  function enter(label) {
     streak = 0; slowT = 0; dead = 0; hitAt2 = -1; quick = false; document.body.classList.remove('crash', 'boom'); killAt = hitAt = -99; document.body.classList.remove('storm', 'cold'); $('kill').classList.remove('go'); Sound.unlock(); Sound.startMusic(); View.reset(); View.cut(); setPause(false); keys.clear(); dropStick();
-    g = Sim.create(carry && carry.stage ? carry : {}); show('play'); View.weather(g.weather.id); hud(true); banner(`<b>${t('stage')} ${g.stage}</b>`); const f = $('fade'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    show('play'); View.weather(g.weather.id); hud(true); banner(`<b>${label}</b>`); const f = $('fade'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     endT = 0; $('start').blur(); $('again').blur();
   }
-  function setPause(p) { paused = p; $('pausebox').hidden = !p; if (p) Sound.suspend(); else if (mode === 'play') Sound.unlock(); }
+  function setPause(p) { paused = p; $('pausebox').hidden = !p; if (p) Sound.suspend(); else if (mode === 'play') Sound.unlock(); ui(); }
+  const redo = () => g.continues ? `  ${t('cont')} ×${g.continues}` : '';
   function result() {
-    $('endtitle').textContent = t('lose'); $('rStage').textContent = `${t('stage')} ${g.stage}`; $('why').textContent = t({ shot: 'wShot', rock: 'wRock', storm: 'wStorm' }[g.why]);
+    $('endtitle').textContent = t('lose'); $('rStage').textContent = `${t('stage')} ${g.stage}${redo()}`; $('why').textContent = t({ shot: 'wShot', rock: 'wRock', storm: 'wStorm' }[g.why]);
     $('rLeft').textContent = Sim.left(g); $('rScore').textContent = g.score; $('rKills').textContent = g.kills;
   }
 
   // ---- シェア ----
   async function share() {
-    const url = /^https?:/.test(location.href) ? location.href.split(/[?#]/)[0] : '';
-    const text = `${t('title')}\n${t('stage')} ${g.stage}  ${t('score')} ${g.score}  ${t('kills')} ${g.kills}`;
+    const url = NATIVE ? 'https://techgymjp.github.io/cappa/' : /^https?:/.test(location.href) ? location.href.split(/[?#]/)[0] : '';
+    const text = `${t('title')}\n${t('stage')} ${g.stage}  ${t('score')} ${g.score}  ${t('kills')} ${g.kills}${redo()}`;
+    if (NATIVE) { try { await plugin('Share').share({ title: t('title'), text, url, dialogTitle: t('share') }); } catch { } return; }
     if (navigator.share) { try { await navigator.share({ title: t('title'), text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(`${text}\n${url}`); }
     catch { const a = document.createElement('textarea'); a.value = `${text}\n${url}`; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) return; }
@@ -84,9 +107,16 @@
   addEventListener('blur', () => { keys.clear(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') setPause(true); else Sound.suspend(); } else if (mode === 'end') Sound.unlock(); });
 
-  $('start').onclick = start; $('again').onclick = () => start({ stage: g.stage }); $('home').onclick = $('quit').onclick = toTitle; $('share').onclick = share;
-  $('how').onclick = () => $('howbox').showModal(); $('howclose').onclick = () => $('howbox').close();
-  $('pause').onclick = () => setPause(true); $('resume').onclick = () => setPause(false);
+  $('start').onclick = () => { if (ready) viaAd(() => start()); }; $('again').onclick = () => viaAd(() => start({ stage: g.stage })); $('home').onclick = $('quit').onclick = () => viaAd(toTitle); $('watch').onclick = watch; $('giveup').onclick = () => { if (!busy) ending(); }; $('share').onclick = share;
+  $('how').onclick = () => $('howbox').showModal(); $('howclose').onclick = () => $('howbox').close(); $('howbox').addEventListener('close', () => viaAd(() => { }));
+  $('pause').onclick = () => setPause(true); $('resume').onclick = () => viaAd(() => setPause(false));
+  if (NATIVE) {
+    $('foot').hidden = false; $('ver').textContent = window.APP_VERSION; $('adset').onclick = () => Ads.openPrivacy(); Ads.initDone.then(() => { $('adset').hidden = !Ads.privacy; });
+    plugin('App').addListener('backButton', () => {              // 戻るボタン: 説明を閉じる、プレイ中は一時停止、それ以外の画面ではアプリを終える
+      if (busy || Ads.showing) return;
+      if ($('howbox').open) $('howbox').close(); else if (mode === 'cont') ending(); else if (mode !== 'play') plugin('App').exitApp(); else if (paused) $('resume').click(); else if (!g.over) setPause(true);
+    });
+  }
   const muteUI = () => document.body.classList.toggle('muted', Sound.muted);
   $('mute').onclick = () => { Sound.muted = !Sound.muted; muteUI(); $('mute').blur(); }; muteUI();
 
@@ -174,7 +204,8 @@
     requestAnimationFrame(frame);
     if (lite && mode === 'title' && (skip ^= 1)) return;         // タイトルの背景は半分の頻度で十分
     const raw = Math.min(.25, (now - prev) / 1000), dt = Math.min(.1, raw) * (slowT > 0 ? (slowT > .5 ? .06 : .4) : 1) * pace(); prev = now; slowT -= raw;
-    if (paused || document.hidden) return;
+    if (paused || busy || document.hidden) return;
+    if (mode === 'cont' && (contT -= raw) <= 0) ending();
     if (ready && mode === 'play' && raw < .2) { frames++; if (raw > .024) slow++; if (frames >= 60) { if (slow > 30) View.slower(); frames = slow = 0; } }
     time += dt;
     const b = Sim.me(g);
@@ -195,7 +226,7 @@
       if (g.won) {                                          // 最後の1機: 祝って、次のステージへ
         const was = endT; endT += raw; if (was < .9 && endT >= .9) { slowT = 0; Sound.play('win', .9); banner(`<b>${t('clear')}</b><span>+${C.PTS.win * g.stage}</span>`); }
         if (endT > 3.6 || quick) { endT = 0; next(); }
-      } else if (g.over) { if (done) { quick = false; endT = 0; const best = Math.max(g.score, +store.get('best') || 0); store.set('best', best); show('end'); result(); } }
+      } else if (g.over) { if (done) { quick = false; endT = 0; const best = Math.max(g.score, +store.get('best') || 0); store.set('best', best); gameover(); } }
     }
     if (g.won && Math.random() < dt * 14) { const p = View.SKINS[Math.floor(Math.random() * 8)].slice(0, 3); View.burst(b.x + (Math.random() - .5) * 24, b.y + 9, b.z + (Math.random() - .5) * 24, 6, p, 6, .5, 2); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('go');
@@ -215,5 +246,5 @@
     await Sound.load(p => bar(.3 + p * .7));
     ready = true; $('start').disabled = false; $('start').textContent = t('start');
   })();
-  if (params.has('debug')) window.__game = { killed, start, get g() { return g; }, View, Sound, get mode() { return mode; } };
+  if (params.has('debug')) window.__game = { killed, start, get g() { return g; }, View, Sound, get mode() { return mode; } };   // @web-only
 })();

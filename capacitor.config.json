@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.cappa",
+  "appName": "Balloon Panic",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#efc3a2"
+  }
+}

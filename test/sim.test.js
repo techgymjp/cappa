@@ -81,6 +81,12 @@ test('落とすそばから控えが離陸し、全機を落とすまで終わ�
   for (let i = 0; i < 60 * 200 && !g.over; i++) { Object.assign(Sim.me(g), { hp: 5, shield: 9, zoneT: 0 }); if (i % 20 === 0) { const b = g.balloons.find(b => b.alive && !b.me); if (b) { b.shield = 0; b.hp = .1; g.shots.push({ id: 1e6 + i, by: Sim.me(g), target: b, t: 0, life: 1, x: b.x, y: b.y, z: b.z, vx: 0, vy: 0, vz: 0 }); } } Sim.step(g, dt); n += g.events.filter(e => e.type === 'down').length; g.events.length = 0; assert.ok(Sim.alive(g) <= C.FIELD + 1); }
   assert.ok(g.won); assert.equal(n, total); assert.equal(Sim.left(g), 0);
 });
+test('復活: 残りとスコアはそのまま、体力は満タンで、すぐには落ちない', () => {
+  for (let s = 1; s < 25; s++) {
+    const g = Sim.create({ rng: Sim.seeded(s), stage: 1 + s % 6 }), b = Sim.me(g), rock = Sim.statics.filter(o => Math.hypot(o.x, o.z) < 200)[s]; run(g, 2); g.score = 700; Object.assign(b, { x: rock.x, z: rock.z, y: rock.y + 5, shield: 0 }); run(g, 1);
+    assert.ok(g.over, '岩で墜落'); const left = Sim.left(g); Sim.revive(g); assert.deepEqual([g.over, b.alive, b.hp, g.score, Sim.left(g)], [false, true, C.PLAYER_HP, 700, left]); run(g, 3); assert.ok(!g.over);
+  }
+});
 test('自機の出発直後は安全', () => {
   for (let s = 1; s < 30; s++) assert.ok(!run(Sim.create({ rng: Sim.seeded(s) }), 3).over);
 });

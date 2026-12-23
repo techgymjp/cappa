@@ -49,3 +49,48 @@ node --test
 3D描画に [three.js](https://threejs.org/) r159（MIT）を `js/vendor/` に同梱。
 
 地形はギョレメ周辺の実際の標高をもとにしている（高さは調整）。標高データ: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（Mapzen / AWS Open Data。SRTM ほか）。
+
+見出しの書体（Dela Gothic One）は、使う文字だけを抜き出して同梱している。文言を変えたら `sh scripts/font.sh` を実行し直す。
+
+## Android アプリ
+
+[Capacitor](https://capacitorjs.com/) でゲームのファイルを同梱する。ネットにつながっていなくても遊べる。パッケージ名は `jp.techgym.cappa`（Google Play に一度出すと変更できない）。
+
+- 動作確認用 APK のページ: https://github.com/techgymjp/cappa/releases/tag/android-latest
+- APK を直接ダウンロード: https://github.com/techgymjp/cappa/releases/latest/download/balloon-panic.apk
+
+<img src="docs/apk-qr.png" alt="APK のページを開く QR コード" width="180">
+
+- 横画面で固定。全画面で、プレイ中は画面が暗くならない
+- 戻るボタン: プレイ中は一時停止、一時停止中は再開、タイトルや結果の画面ではアプリを終える
+- 別のアプリに切り替えると一時停止し、音も止まる
+- タイトル画面の下に、プライバシーポリシーへのリンクとバージョンを出す。同意が必要な地域では「広告の設定」も出す
+
+### 広告（アプリだけ。Web 版には出ない）
+
+| 種類 | 出す場面 |
+| --- | --- |
+| バナー | タイトル・遊び方・一時停止・結果の画面の下。プレイ中は出さない |
+| 全画面 | プレイを始める、次のステージへ進む、一時停止から再開する、もう一度遊ぶ、遊び方を閉じる、タイトルへ戻る、のたび |
+| リワード | 墜落したあと「広告を見て復活する」を選んだとき。その場で体力満タンで復活する。1ゲーム5回まで、8秒で自動的に結果画面へ進む。使った回数は結果とシェアの文に出る |
+
+- 広告ユニットの ID は `js/ads.js` の `production`（空の種類は出さない）、AdMob のアプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id`。**どちらも本番の ID はまだ入っていない**
+- Release の APK はいつもテスト広告。本番の広告を自分でタップしないこと
+
+### ビルド
+
+`main` に push すると、`.github/workflows/android.yml` が APK を作って上のページに載せる。GitHub Secrets に `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` があれば、本番広告の署名付き AAB も作り、Artifacts の `balloon-panic-release-aab` に置く。バージョン番号は `package.json` の `version` と、実行回数。
+
+手元で作るとき:
+
+```bash
+npm ci
+npm run android:sync
+npm run android:open
+```
+
+アイコンと起動画面は `scripts/icons.js` が描く。ストアの掲載文と画像は `docs/store/` にある。
+
+## ライセンス
+
+All rights reserved. 著作権はテックジム株式会社に帰属する。無断での複製・改変・再配布、Web サイトやアプリとしての公開を禁止する。テックジムの受講生が学習目的で複製・改変することは許可する（商用利用は不可。詳しくは `LICENSE`）。同梱の Three.js は MIT License、Dela Gothic One は SIL Open Font License。
