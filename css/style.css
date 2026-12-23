@@ -4,7 +4,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#efc3a2;color:var(--ink);font:16px/1.5 var(--body);touch-action:manipulation;user-select:none;-webkit-user-select:none}
-h1,h2,dd,.top strong,#toast,#warn{font-synthesis:none}
+h1,h2,dd,.top strong,#warn{font-synthesis:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0}
@@ -69,15 +69,18 @@ dialog header .btn{min-height:44px;padding:6px 18px;font-size:15px;color:var(--i
 #cine i{position:absolute;inset:0;background:#fff4d6;opacity:0;animation:flash .45s both}.boom #cine i{animation:boom .9s both}
 @keyframes bar{0%{transform:scaleY(0)}}@keyframes boom{0%{opacity:1}30%{opacity:.75;background:#ffc46a}100%{opacity:0;background:#ff7a2a}}
 .crash #play>:not(#cine){visibility:hidden}
-#kill{inset:0;overflow:hidden;display:grid;place-content:center;justify-items:center;padding-bottom:50vh;text-align:center;opacity:0;pointer-events:none;font-synthesis:none;font-family:var(--display);color:#fff}
+#kill{inset:0;overflow:hidden;display:grid;place-content:start center;justify-items:center;padding:var(--msg) var(--side) 0;text-align:center;opacity:0;pointer-events:none;font-synthesis:none;font-family:var(--display);color:#fff}
 #kill::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% 28%,#fff 0,#ffd75ecc 18%,#ff8a1e55 42%,transparent 70%);opacity:0}
-#kill b{white-space:nowrap;font-weight:900;font-size:calc(clamp(34px,8vmin,72px)*var(--n,1));line-height:1.15;color:#ffd62e;-webkit-text-stroke:.13em #8c1220;paint-order:stroke fill;filter:drop-shadow(0 .06em 0 #4d0812)}
-#kill i{font-style:normal;color:#fff}#kill span{font-size:clamp(24px,5vmin,44px);-webkit-text-stroke:.16em #8c1220;paint-order:stroke fill}
+#kill b{white-space:nowrap;font-weight:900;font-size:calc(var(--big)*var(--n,1));line-height:1.15;color:#ffd62e;-webkit-text-stroke:.13em #8c1220;paint-order:stroke fill;filter:drop-shadow(0 .06em 0 #4d0812)}
+#kill i{font-style:normal;color:#fff}#kill span{font-size:calc(var(--big)*.62);line-height:1.25;-webkit-text-stroke:.16em #8c1220;paint-order:stroke fill}
 :lang(ar) #kill b,:lang(ur) #kill b,:lang(hi) #kill b,:lang(bn) #kill b,:lang(ta) #kill b,:lang(th) #kill b{-webkit-text-stroke:0;text-shadow:2px 2px 0 #8c1220,-2px 2px 0 #8c1220,2px -2px 0 #8c1220,-2px -2px 0 #8c1220,0 5px 0 #4d0812}
 #kill.go{animation:killfade 1.5s both}#kill.go b{animation:slam .45s cubic-bezier(.2,1.6,.4,1) both}#kill.go span{animation:rise .5s .16s both}#kill.go::before{animation:flash .5s both}
-@keyframes killfade{0%,78%{opacity:1}100%{opacity:0}}@keyframes slam{0%{transform:scale(1.8) rotate(-7deg)}100%{transform:rotate(-3deg)}}@keyframes rise{0%{opacity:0;transform:translateY(26px)}}@keyframes flash{0%{opacity:.6}100%{opacity:0}}
+@keyframes killfade{0%,78%{opacity:1}100%{opacity:0}}@keyframes slam{0%{transform:scale(1.8) rotate(-7deg)}100%{transform:rotate(-3deg)}}@keyframes rise{0%{opacity:0;transform:scale(.6)}}@keyframes flash{0%{opacity:.6}100%{opacity:0}}
 .cold #play::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 110px 40px #bdeaff;pointer-events:none}
-#toast{left:0;right:0;top:23%;text-align:center;opacity:0;font:900 clamp(25px,5.6vmin,46px)/1.3 var(--display);color:#fff;text-shadow:3px 0 0 var(--c),-3px 0 0 var(--c),0 3px 0 var(--c),0 -3px 0 var(--c),2px 2px 0 var(--c),-2px 2px 0 var(--c),2px -2px 0 var(--c),-2px -2px 0 var(--c);--c:#7a2130;padding:0 16px}
+#toast{left:var(--side);right:var(--side);top:calc(var(--msg) + var(--big)*2.4 + 6px);display:flex;justify-content:center;opacity:0;font:800 clamp(22px,5.2vmin,42px)/1.15 var(--body);color:#fff;--c:#7a2130}
+#toast span{flex:none;white-space:pre;text-align:center;-webkit-text-stroke:.2em var(--c);paint-order:stroke fill;filter:drop-shadow(0 2px 0 #0004)}
+:lang(ar) #toast span,:lang(ur) #toast span,:lang(hi) #toast span,:lang(bn) #toast span,:lang(ta) #toast span,:lang(th) #toast span{-webkit-text-stroke:0;text-shadow:2px 0 var(--c),-2px 0 var(--c),0 2px var(--c),0 -2px var(--c),1px 1px var(--c),-1px -1px var(--c),1px -1px var(--c),-1px 1px var(--c)}
+.paused #kill,.paused #toast{visibility:hidden}
 #toast.go{animation:pop 1.4s both}
 [data-kind=fire]{--c:#c23c08!important}[data-kind=vacuum]{--c:#5a2fb8!important}[data-kind=thunder]{--c:#8a6200!important}[data-kind=near]{--c:#0d6b4c!important}[data-kind=green]{--c:#2f6b22!important}[data-kind=rapid]{--c:#b52a18!important}[data-kind=shield]{--c:#1746ad!important}[data-kind=boost]{--c:#b45f00!important}[data-kind=freeze]{--c:#0f7090!important}[data-kind=blast]{--c:#6a2a90!important}[data-kind=coin]{--c:#8a5a00!important}[data-kind=gold]{--c:#8a5a00!important}[data-kind=soft]{--c:#b53a5c!important}
 @keyframes pop{0%{opacity:0;transform:scale(.5)}14%{opacity:1;transform:scale(1.12)}24%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
@@ -101,7 +104,7 @@ dl{display:grid;grid-template-columns:1fr 1.45fr 1fr;gap:8px;margin:18px 0 20px}
 dt{font-size:14px;font-weight:700;line-height:1.3}dl div{display:flex;flex-direction:column;justify-content:space-between}
 dd{margin:2px 0 0;font:900 27px/1.2 var(--display);font-variant-numeric:tabular-nums;direction:ltr}
 .card .menu{gap:12px}.card .btn:not(.main){flex:1 1 40%;background:#f3d9b6}.card #share{background:var(--blue);color:#fff;box-shadow:0 4px 0 #0c2766}
-@media(max-height:480px){h1{margin-top:4px}.card{padding:12px 20px 16px}dl{margin:8px 0 10px}#fx{display:flex}.main{min-height:50px}}
+@media(max-height:480px){h1{margin-top:4px}.card{padding:12px 20px 16px}dl{margin:8px 0 10px}#fx{display:flex;margin-top:4px}.main{min-height:50px}}
 @media(max-width:480px){dd{font-size:21px}.card{padding-inline:16px}#radar{width:92px;height:92px}.btn{padding-inline:20px}}
 @media(prefers-reduced-motion:reduce){#cine i{display:none}#cine::before,#cine::after{animation:none}#kill.go b,#kill.go span,#kill.go::before{animation:none}#toast.go{animation-name:fade}@keyframes fade{0%,100%{opacity:0}10%,80%{opacity:1}}}
 /* スマホの横画面: 高さが小さいので、結果は左右に並べる */

@@ -6,7 +6,7 @@ const Sim = (() => {
     SPEED: 14, STRAFE: 12, TURN: .8, CLIMB: 13,
     R: 4, FOOT: 8,          // 球皮の半径 / 中心からカゴ底まで
     CEIL: 78, ARENA: 215,
-    PLAYER_HP: 5,
+    PLAYER_HP: 3,
     MISSILE: 78, MISSILE_LIFE: 3.2, SEEK: 125,     // ミサイルの最高速 / 寿命 / 狙える距離
     ZONE_WAIT: 60, ZONE_MIN: 60, ZONE_TICK: 2.5,
     GROW: 2.2, RUMBLE: 1.8, LAUNCH: 40, GRAV: 15, FLOAT: 22, SLOW: 2.5, RED_R: 30, BLUE_R: 36,
@@ -92,10 +92,10 @@ const Sim = (() => {
 
   const sites = statics.filter(s => s.site);
 
-  // ステージが進むほど、落とす気球も落下物も増え、ライバルは手ごわく、アイテムは少なくなる
+  // ステージが進むほど、落とす気球も落下物も増え、ライバルは手ごわくなる。アイテムは、数が増えるぶん少しだけ増やす
   function level(stage) {
     const k = 1 - Math.exp(-(stage - 1) / 4), mix = (a, b) => a + (b - a) * k;
-    return { total: Math.min(200, 60 + (stage - 1) * 20), wait: mix(1.1, .45), stand: mix(1.1, .4), aim: mix(.3, .7), rush: mix(26, 12), rushN: Math.round(mix(5, 13)), items: Math.round(mix(14, 12)), hp: 2 + Math.floor(3 * k), cd: mix(2, 1.2), turn: mix(1.3, 2.3), speed: mix(44, 56), zone: mix(260, 200) };
+    return { total: Math.min(200, 60 + (stage - 1) * 20), wait: mix(.75, .5), stand: mix(.75, .45), aim: mix(.5, .65), rush: mix(16, 11), rushN: Math.round(mix(8, 12)), items: Math.round(mix(12, 15)), hp: 2 + Math.floor(1.6 * k), cd: mix(1.5, 1.2), turn: mix(1.8, 2.3), speed: mix(50, 56), zone: mix(200, 200) };
   }
   // 景色と天候。ステージごとに順に回る。wind は流される速さ、bolt は落雷の間隔、rocks は出やすくなる奇岩
   const WEATHER = [{ id: 'morning' }, { id: 'snow', rocks: { blue: .16 } }, { id: 'night', rocks: { gold: .06 } }, { id: 'sand', wind: 5, rocks: { purple: .08 } }, { id: 'sunset', rocks: { red: .12 } }, { id: 'rain', wind: 2, bolt: 5 }];

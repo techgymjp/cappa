@@ -51,9 +51,15 @@
   }
   function toTitle() { document.body.classList.remove('crash', 'boom'); Sound.stopMusic(); setPause(false); View.reset(); g = Sim.create({ demo: true }); View.weather(g.weather.id); show('title'); }
   // 残った体力に2つ足して次のステージへ。スコアと撃墜数は持ち越す
-  function next() { viaAd(() => start({ stage: g.stage + 1, score: g.score, kills: g.kills, hp: Math.min(C.PLAYER_HP, Sim.me(g).hp + 2), continues: g.continues })); }
-  function banner(html) { const k = $('kill'); k.style.setProperty('--n', 1); k.innerHTML = html; fit(k, 1, innerWidth > innerHeight ? .5 : .92); k.classList.remove('go'); void k.offsetWidth; k.classList.add('go'); }
-  function fit(k, n, max = .92) { const w = k.firstChild.offsetWidth; if (w > innerWidth * max) k.firstChild.style.fontSize = `calc(clamp(34px,8vmin,72px)*${n * innerWidth * max / w})`; }   // 長い言語は幅に収める
+  function next() { viaAd(() => start({ stage: g.stage + 1, score: g.score, kills: g.kills, hp: Math.min(C.PLAYER_HP, Sim.me(g).hp + 1), continues: g.continues })); }
+  function banner(html) { const k = $('kill'); k.style.setProperty('--n', 1); k.innerHTML = html; fitTo(k.firstChild, place() * .94); k.classList.remove('go'); void k.offsetWidth; k.classList.add('go'); }
+  // 「撃墜！」とアイテム名は、体力・レーダー・効果のアイコンにかからない場所に出す。縦画面は表示の下、横画面は左右の表示の間
+  function place() {
+    const box = e => e.getBoundingClientRect(), a = box(document.querySelector('#play .top')), c = box(document.querySelector('#play .corner')), e = $('play').style, wide = innerWidth > innerHeight;
+    const side = wide ? Math.max(a.right, innerWidth - c.left) + 14 : box($('fx')).left + 54, room = innerWidth - side * 2, big = Math.min(72, Math.max(30, Math.min(innerWidth, innerHeight) * .08));
+    e.setProperty('--side', side + 'px'); e.setProperty('--msg', (wide ? 14 : Math.max(a.bottom, c.bottom) + 10) + 'px'); e.setProperty('--big', big + 'px'); return room;
+  }
+  const fitTo = (e, room) => { e.style.fontSize = ''; const w = e.offsetWidth; if (w > room) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * room / w + 'px'; };   // 長い言葉は幅に収める
   function start(carry) {
     if (!ready) return;
     g = Sim.create(carry && carry.stage ? carry : {}); g.continues = (carry && carry.continues) || 0; enter(`${t('stage')} ${g.stage}`);
@@ -63,7 +69,7 @@
     show('play'); View.weather(g.weather.id); hud(true); banner(`<b>${label}</b>`); const f = $('fade'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
     endT = 0; $('start').blur(); $('again').blur();
   }
-  function setPause(p) { paused = p; $('pausebox').hidden = !p; if (p) Sound.suspend(); else if (mode === 'play') Sound.unlock(); ui(); }
+  function setPause(p) { paused = p; $('pausebox').hidden = !p; document.body.classList.toggle('paused', p); if (p) Sound.suspend(); else if (mode === 'play') Sound.unlock(); ui(); }
   const redo = () => g.continues ? `  ${t('cont')} ×${g.continues}` : '';
   function result() {
     $('endtitle').textContent = t('lose'); $('rStage').textContent = `${t('stage')} ${g.stage}${redo()}`; $('why').textContent = t({ shot: 'wShot', rock: 'wRock', storm: 'wStorm' }[g.why]);
@@ -124,7 +130,7 @@
   const last = {};
   const set = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
   $('hp').innerHTML = '<i></i>'.repeat(C.PLAYER_HP);
-  function toast(text, kind) { const e = $('toast'); e.textContent = text; e.dataset.kind = kind; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); toastT = 1.4; }
+  function toast(text, kind) { const e = $('toast'), w = document.createElement('span'); w.textContent = text; e.dataset.kind = kind; e.replaceChildren(w); const room = place(); if (w.offsetWidth > room) w.textContent = text.replace(' +', '\n+'); fitTo(w, room); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); toastT = 1.4; }
   const rc = $('radar').getContext('2d'); let radarT = 0;
   function radar(b) {
     const S = 132, k = S / 2 / 125; rc.setTransform(1, 0, 0, 1, 0, 0); rc.clearRect(0, 0, S, S); rc.save(); rc.beginPath(); rc.arc(66, 66, 65, 0, 7); rc.fillStyle = 'rgba(74,34,40,.62)'; rc.fill(); rc.clip();
@@ -153,7 +159,7 @@
     if (!reduced) { View.punch(9 + n * 1.5); View.shake(.8 + n * .15); }
     Sound.play('kill', .95, 1 + (n - 1) * .122); if (navigator.vibrate) try { navigator.vibrate([30, 30, 70]); } catch { }
     const k = $('kill'); k.style.setProperty('--n', 1 + (n - 1) * .08); k.innerHTML = `<b>${t('down')}${streak > 1 ? ` <i>×${streak}</i>` : ''}</b><span>+${C.PTS.kill}</span>`;
-    fit(k, 1 + (n - 1) * .08);
+    fitTo(k.firstChild, place() * .94);
     k.classList.remove('go'); void k.offsetWidth; k.classList.add('go');
   }
   View.onwreck = p => { if (mode === 'title') return; const b = Sim.me(g), v = Math.max(0, 1 - Math.hypot(p.x - b.x, p.z - b.z) / 150); Sound.play('explode', v); if (!reduced && v > .3) View.shake(v); };
@@ -246,5 +252,5 @@
     await Sound.load(p => bar(.3 + p * .7));
     ready = true; $('start').disabled = false; $('start').textContent = t('start');
   })();
-  if (params.has('debug')) window.__game = { killed, start, get g() { return g; }, View, Sound, get mode() { return mode; } };   // @web-only
+  if (params.has('debug')) window.__game = { killed, toast, start, get g() { return g; }, View, Sound, get mode() { return mode; } };   // @web-only
 })();

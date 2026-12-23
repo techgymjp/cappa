@@ -7,10 +7,10 @@ const rockAt = (b, kind) => ({ id: 999, kind, x: b.x, z: b.z, r: 6, h: 26, gy: 0
 
 test('ただの岩は即ゲームオーバー、ソフトクリームと黄金はボーナス', () => {
   for (const kind of ['rock', 'soft', 'gold']) {
-    const g = lone(), b = Sim.me(g); b.hp = 3; g.rocks.push(rockAt(b, kind)); Sim.step(g, dt);
+    const g = lone(), b = Sim.me(g); b.hp = 2; g.rocks.push(rockAt(b, kind)); Sim.step(g, dt);
     assert.equal(g.over, kind === 'rock');
     if (kind !== 'rock') assert.equal(g.score, C.PTS[kind]);
-    if (kind === 'soft') assert.equal(b.hp, 4);
+    if (kind === 'soft') assert.equal(b.hp, 3);
     if (kind === 'gold') assert.ok(b.triple > 0);
   }
 });
@@ -74,7 +74,7 @@ test('落下物をぎりぎりでよけるとボーナス', () => {
 });
 test('次のステージはスコアと体力を引き継ぎ、だんだん難しくなる', () => {
   const g = Sim.create({ stage: 4, score: 1200, kills: 7, hp: 3 }); assert.deepEqual([g.stage, g.score, g.kills, Sim.me(g).hp, Sim.left(g)], [4, 1200, 7, 3, g.lv.total]);
-  for (let s = 1; s < 12; s++) { const a = Sim.level(s), b = Sim.level(s + 1); assert.ok(b.wait < a.wait && b.aim > a.aim && b.rush < a.rush && b.turn > a.turn && b.cd < a.cd && b.items <= a.items && b.hp >= a.hp && b.total >= a.total); } assert.equal(Sim.level(20).total, 200);
+  for (let s = 1; s < 12; s++) { const a = Sim.level(s), b = Sim.level(s + 1); assert.ok(b.wait < a.wait && b.aim > a.aim && b.rush < a.rush && b.turn > a.turn && b.cd < a.cd && b.hp >= a.hp && b.total >= a.total); } assert.equal(Sim.level(20).total, 200);
 });
 test('落とすそばから控えが離陸し、全機を落とすまで終わらない', () => {
   const g = Sim.create({ rng: Sim.seeded(3) }), total = g.lv.total; let n = 0;
