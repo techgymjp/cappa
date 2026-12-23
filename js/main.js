@@ -78,7 +78,7 @@
 
   // ---- シェア ----
   async function share() {
-    const url = NATIVE ? 'https://techgymjp.github.io/cappa/' : /^https?:/.test(location.href) ? location.href.split(/[?#]/)[0] : '';
+    const url = 'https://techgym.jp/column/claude-code-game-cappa/';      // ゲームの紹介ページ
     const text = `${t('title')}\n${t('stage')} ${g.stage}  ${t('score')} ${g.score}  ${t('kills')} ${g.kills}${redo()}`;
     if (NATIVE) { try { await plugin('Share').share({ title: t('title'), text, url, dialogTitle: t('share') }); } catch { } return; }
     if (navigator.share) { try { await navigator.share({ title: t('title'), text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
