@@ -3,8 +3,8 @@ const Ads = (() => {
   const UNITS = {
     // Google 公式のテスト用広告ユニット
     test: { interstitial: 'ca-app-pub-3940256099942544/1033173712', rewarded: 'ca-app-pub-3940256099942544/5224354917', banner: 'ca-app-pub-3940256099942544/9214589741' },
-    // 本番。AdMob で作った ID を入れる。空の種類は出さない
-    production: { interstitial: '', rewarded: '', banner: '' },
+    // 本番（ストアに出す AAB だけで使う）
+    production: { interstitial: 'ca-app-pub-6411535997477460/4507101382', rewarded: 'ca-app-pub-6411535997477460/5416345024', banner: 'ca-app-pub-6411535997477460/8829489778' },
   };
   const RETRY = 20000;                                          // 読み込みに失敗したら少し待って再挑戦する
   const cap = window.Capacitor, native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());

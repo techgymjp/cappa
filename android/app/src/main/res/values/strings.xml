@@ -4,6 +4,6 @@
     <string name="title_activity_main">Balloon Panic</string>
     <string name="package_name">jp.techgym.cappa</string>
     <string name="custom_url_scheme">jp.techgym.cappa</string>
-    <!-- AdMob のアプリ ID。いまは Google のテスト用。AdMob に登録したら本番の ID に差し替える -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- AdMob のアプリ ID -->
+    <string name="admob_app_id">ca-app-pub-6411535997477460~3030368182</string>
 </resources>

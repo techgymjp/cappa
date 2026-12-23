@@ -74,7 +74,7 @@ node --test
 | 全画面 | プレイを始める、次のステージへ進む、一時停止から再開する、もう一度遊ぶ、遊び方を閉じる、タイトルへ戻る、のたび |
 | リワード | 墜落したあと「広告を見て復活する」を選んだとき。その場で体力満タンで復活する。1ゲーム5回まで、8秒で自動的に結果画面へ進む。使った回数は結果とシェアの文に出る |
 
-- 広告ユニットの ID は `js/ads.js` の `production`（空の種類は出さない）、AdMob のアプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id`。**どちらも本番の ID はまだ入っていない**
+- 広告ユニットの ID は `js/ads.js` の `production`、AdMob のアプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id`
 - Release の APK はいつもテスト広告。本番の広告を自分でタップしないこと
 
 ### ビルド
