@@ -1,0 +1,55 @@
+T: Khinh Khí Cầu Cappadocia 3D
+S: Game khinh khí cầu: né đá bay, nhặt vật phẩm và bắn hạ mọi đối thủ trên trời!
+N: Khinh Khí Cầu
+C: Loạt tên lửa quét sạch bầu trời!|Hút sạch mọi vật phẩm!|Sấm sét hạ ba đối thủ cùng lúc!|Đá bay lên rồi rơi xuống!|Mỗi màn một khung cảnh và thời tiết
+R: Phiên bản đầu tiên. Hãy đốt lửa và cất cánh trên bầu trời Cappadocia!
+Những tảng đá rung ầm ầm, phóng lên trời rồi rơi xuống quanh khinh khí cầu của bạn!
+
+Khinh Khí Cầu Cappadocia 3D là game hành động bay trên những thung lũng Cappadocia của Thổ Nhĩ Kỳ. Hãy lái khinh khí cầu, né những tảng đá đang rơi và dùng các vật phẩm bất ngờ để hạ toàn bộ khinh khí cầu đối thủ. Trò chơi dễ làm quen, mỗi lượt chỉ vài phút và lúc nào cũng rộn ràng tiếng nổ.
+
+■ ĐIỀU KHIỂN DỄ DÀNG BẰNG MỘT NGÓN TAY
+Kéo ngón tay trên màn hình để bay lên, xuống, sang trái hoặc sang phải. Khinh khí cầu tự bay về phía trước nên không có nút bấm phức tạp. Cũng không có nút bắn, vì vật phẩm phát huy tác dụng ngay khi bạn chạm vào. Bạn chỉ cần né, nhặt và tận hưởng.
+
+■ QUÉT SẠCH BẦU TRỜI ĐỂ CHIẾN THẮNG
+Con số trên màn hình cho biết còn bao nhiêu đối thủ. Khi về 0 là bạn qua màn. Màn đầu tiên có 60 đối thủ, các màn sau có thể lên tới 200. Mỗi khi một chiếc rơi, chiếc khác lại bay lên từ đáy thung lũng. Hãy hạ liên tiếp thật nhiều để chuỗi thành tích tăng dần.
+
+■ 8 VẬT PHẨM CÓ TÁC DỤNG TỨC THÌ
+{items}
+Nhặt nhiều món cùng lúc để vừa bay trong lửa vừa phóng tên lửa. Đối thủ cũng biết dùng vật phẩm, vì vậy hãy nhanh tay hơn!
+
+■ NHỮNG TẢNG ĐÁ ĐẦY BẤT NGỜ
+Phần đỉnh của các "ống khói thần tiên" rung lên, tách ra, bay vút lên cao rồi rơi xuống đâu đó trong thung lũng. Sau đó một tảng mới lại mọc lên. Hãy nhớ màu sắc và quyết định thật nhanh nên né hay nên chạm vào.
+{rocks}
+Né đá vào phút chót, bạn sẽ được cộng thêm điểm.
+
+■ SÁU BẦU TRỜI, SÁU KIỂU THỜI TIẾT
+Bay lúc bình minh, dưới tuyết rơi, trong đêm đầy sao, giữa bão cát, lúc hoàng hôn đỏ rực và trong cơn mưa sấm chớp. Thời tiết làm thay đổi cách chơi: gió đẩy bạn lệch hướng, tia sét đánh thức những tảng đá, còn thung lũng tuyết có nhiều đá xanh dương gây đóng băng hơn.
+
+■ THUNG LŨNG DỰA TRÊN ĐỊA HÌNH THẬT
+Địa hình được dựng từ dữ liệu độ cao thực tế quanh Göreme và Uçhisar. Đá hình cây nấm, thung lũng trắng nhiều nếp gấp và tòa lâu đài trên đồi: một trong những điểm du lịch khinh khí cầu nổi tiếng nhất nay nằm trong điện thoại của bạn.
+
+■ DÀNH CHO BẠN NẾU BẠN THÍCH
+- Game khinh khí cầu, game bay và phiêu lưu trên bầu trời
+- Game né chướng ngại vật và luyện phản xạ
+- Game hành động arcade với vụ nổ và combo
+- Game giải trí nhẹ nhàng, chơi trong vài phút
+- Game đơn giản chỉ cần một ngón tay
+- Game offline để chơi trên máy bay, tàu xe hay khi đi du lịch
+- Thổ Nhĩ Kỳ, du lịch và phong cảnh đẹp
+
+■ MẸO ĐỂ BAY LÂU HƠN
+- Tảng đá đang rung là sắp phóng lên. Hãy tránh xa từ sớm.
+- Nhìn radar tròn để biết đối thủ và vật phẩm ở đâu.
+- Sắp hết máu? Chạm vào đá xanh lá trước khi nó bay lên.
+- Bùa may mắn giúp bạn lao qua những chỗ nguy hiểm.
+- Hãy nhặt máy hút bụi ở nơi có nhiều vật phẩm.
+- Khi chỉ còn ít đối thủ, bão cát sẽ áp sát. Hãy bay về giữa thung lũng.
+
+■ CÂU HỎI THƯỜNG GẶP
+Có chơi được khi không có mạng không? Có, trò chơi chạy được offline.
+Một lượt chơi kéo dài bao lâu? Thường là vài phút.
+Có thể tạm dừng không? Có, bất cứ lúc nào.
+Thua thì phải chơi lại từ đầu à? Không, bạn có thể thử lại đúng màn đó.
+Trò chơi có những ngôn ngữ nào? 20 ngôn ngữ, gồm tiếng Việt, tiếng Anh và tiếng Hàn.
+
+Khi kết thúc, hãy chia sẻ màn chơi, điểm số và số đối thủ đã hạ với bạn bè. Ai sẽ bay xa nhất? Bầu trời Cappadocia đang chờ bạn!

@@ -1,0 +1,55 @@
+T: Kapadokya’da Balon Paniği 3D
+S: Sıcak hava balonu oyunu: uçan kayalardan kaç, eşyaları topla, rakipleri düşür!
+N: Balon Paniği
+C: Füze yağmuruyla gökyüzünü temizle!|Bütün eşyaları içine çek!|Yıldırım üçünü birden düşürür!|Kayalar uçuyor ve yağıyor!|Her bölümde yeni manzara ve hava
+R: İlk sürüm. Ateşi yak ve Kapadokya semalarına havalan!
+Kayalar gümbürdüyor, gökyüzüne fırlıyor ve sıcak hava balonunun çevresine yağıyor!
+
+Kapadokya’da Balon Paniği, peribacalarının üzerinde geçen 3D bir uçuş ve aksiyon oyunu. Balonunu yönet, düşen kayalardan kaç ve birbirinden şaşırtıcı eşyalarla bütün rakip balonları düşür. Öğrenmesi kolay, bir turu birkaç dakika süren, gökyüzünde patlamaların hiç bitmediği bir oyun.
+
+■ TEK PARMAKLA KOLAY KONTROL
+Yukarı, aşağı, sağa ya da sola gitmek için parmağını ekranda sürükle. Balon kendi kendine ilerler, karmaşık düğmeler yoktur. Ateş düğmesi de yok, çünkü her eşya ona dokunduğun anda çalışır. Sana kalan yalnızca kaçmak, toplamak ve gösterinin tadını çıkarmak.
+
+■ KAZANMAK İÇİN GÖKYÜZÜNÜ TEMİZLE
+Ekrandaki sayı kaç rakip kaldığını gösterir. Sıfıra inince bölüm biter. İlk bölüm 60 rakiple başlar, sonraki bölümlerde bu sayı 200’e kadar çıkar. Bir balon düşünce vadinin dibinden yenisi yükselir. Art arda balon düşürerek serini büyüt.
+
+■ ANINDA ETKİ EDEN 8 EŞYA
+{items}
+Birkaçını aynı anda alıp alevler içinde uçarken füze atabilirsin. Rakipler de eşya kullanır, onlardan önce davran!
+
+■ SÜRPRİZLERLE DOLU KAYALAR
+Peribacalarının tepesi titrer, kopar, havalanır ve vadide bir yere düşer. Ardından yerine yenisi çıkar. Renkleri öğren ve kaçman mı yoksa dokunman mı gerektiğine bir anda karar ver.
+{rocks}
+Bir kayadan son anda kurtulursan ek puan kazanırsın.
+
+■ ALTI GÖKYÜZÜ, ALTI HAVA DURUMU
+Gün doğumunda, kar altında, yıldızlı gecede, kum fırtınasında, kızıl gün batımında ve gök gürültülü yağmurda uç. Hava durumu oyunu değiştirir: rüzgâr balonunu sürükler, yıldırımlar kayaları uyandırır, karlı vadide ise her yeri donduran mavi kayalar çoğalır.
+
+■ GERÇEK KAPADOKYA’DAN ESİNLENEN VADİ
+Arazi, Göreme ve Uçhisar çevresinin gerçek yükseklik verileriyle hazırlandı. Mantar biçimli kayalar, kıvrımlı beyaz vadiler ve tepedeki kale: Türkiye’nin en sevilen gezi rotalarından biri, balon turu tadında telefonunda.
+
+■ BUNLARI SEVİYORSAN TAM SANA GÖRE
+- Balon oyunları, uçuş oyunları ve gökyüzü maceraları
+- Engellerden kaçma ve refleks oyunları
+- Patlamalı ve kombolu arcade aksiyon
+- Birkaç dakikada oynanan basit oyunlar
+- Tek parmakla oynanan kolay oyunlar
+- Uçakta, otobüste ve tatilde internetsiz oyunlar
+- Kapadokya, Türkiye ve güzel manzaralar
+
+■ HAVADA KALMANIN YOLLARI
+- Titreyen kaya birazdan fırlayacak demektir. Erkenden uzaklaş.
+- Yuvarlak radardan rakiplerin ve eşyaların yerine bak.
+- Canın azaldıysa yeşil kayaya fırlamadan önce dokun.
+- Nazarlık varken tehlikeli yerlerden rahatça geçebilirsin.
+- Süpürgeyi eşyaların bol olduğu yerde al.
+- Az rakip kalınca kum fırtınası yaklaşır. Vadinin ortasına git.
+
+■ SIK SORULAN SORULAR
+İnternetsiz oynanır mı? Evet, oyun çevrimdışı çalışır.
+Bir tur ne kadar sürer? Genellikle birkaç dakika.
+Duraklatabilir miyim? Evet, istediğin zaman.
+Kaybedince baştan mı başlarım? Hayır, aynı bölümü yeniden deneyebilirsin.
+Hangi diller var? Türkçe, İngilizce ve Almanca dahil 20 dil.
+
+Oyun bitince ulaştığın bölümü, puanını ve düşürdüğün balonları arkadaşlarınla paylaş. En uzağa kim uçacak? Kapadokya semaları seni bekliyor!

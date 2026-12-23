@@ -130,7 +130,7 @@
   const last = {};
   const set = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
   $('hp').innerHTML = '<i></i>'.repeat(C.PLAYER_HP);
-  function toast(text, kind) { const e = $('toast'), w = document.createElement('span'); w.textContent = text; e.dataset.kind = kind; e.replaceChildren(w); const room = place(); if (w.offsetWidth > room) w.textContent = text.replace(' +', '\n+'); fitTo(w, room); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); toastT = 1.4; }
+  function toast(text, kind) { text = text.replace(/\+\d+/, '\u2066$&\u2069');   /* 右から書く言語でも +300 の向きを保つ */ const e = $('toast'), w = document.createElement('span'); w.textContent = text; e.dataset.kind = kind; e.replaceChildren(w); const room = place(); if (w.offsetWidth > room) w.textContent = text.replace(' \u2066', '\n\u2066'); fitTo(w, room); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); toastT = 1.4; }
   const rc = $('radar').getContext('2d'); let radarT = 0;
   function radar(b) {
     const S = 132, k = S / 2 / 125; rc.setTransform(1, 0, 0, 1, 0, 0); rc.clearRect(0, 0, S, S); rc.save(); rc.beginPath(); rc.arc(66, 66, 65, 0, 7); rc.fillStyle = 'rgba(74,34,40,.62)'; rc.fill(); rc.clip();

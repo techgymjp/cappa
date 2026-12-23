@@ -1,0 +1,52 @@
+T: Ballonpanik in Kappadokien 3D
+S: Heißluftballon-Action: Felsen ausweichen, Items schnappen, alle Rivalen besiegen
+N: Ballonpanik
+C: Raketenhagel! Räum den Himmel leer!|Saug alle Gegenstände ein!|Ein Blitz trifft drei auf einmal!|Felsen fliegen und stürzen herab!|Neue Landschaft, neues Wetter je Level
+R: Erste Version. Brenner an und ab in den Himmel über Kappadokien!
+Die Felsen rumpeln, schießen in den Himmel und krachen rund um deinen Heißluftballon wieder herunter!
+
+Ballonpanik in Kappadokien ist ein 3D-Actionspiel zum Fliegen über den Tälern Kappadokiens in der Türkei. Steuere deinen Ballon, weiche fallenden Felsen aus und hol mit verrückten Gegenständen alle Rivalen vom Himmel. Es ist schnell gelernt, eine Runde dauert nur Minuten und sorgt für ständige Kettenreaktionen.
+
+■ EINFACHE STEUERUNG MIT EINEM FINGER
+Ziehe über den Bildschirm, um nach oben, unten, links oder rechts zu fliegen. Vorwärts geht es von allein, komplizierte Tasten gibt es nicht. Auch eine Schusstaste brauchst du nicht: Jeder Gegenstand wirkt sofort, wenn du ihn berührst. Ausweichen, einsammeln, staunen.
+
+■ RÄUM DEN HIMMEL LEER
+Die Zahl auf dem Bildschirm zeigt, wie viele Rivalen noch übrig sind. Bei null ist das Level geschafft. Das erste Level beginnt mit 60 Ballons, später sind es bis zu 200. Für jeden abgestürzten Ballon steigt ein neuer aus dem Tal auf. Wer mehrere kurz hintereinander erwischt, baut eine Serie auf.
+
+■ 8 GEGENSTÄNDE MIT SOFORTWIRKUNG
+{items}
+Kombiniere mehrere gleichzeitig und verschieße Raketen, während dein Ballon in Flammen steht. Auch die Rivalen nutzen Gegenstände, also sei schneller!
+
+■ FELSEN VOLLER ÜBERRASCHUNGEN
+Die Spitzen der Feenkamine wackeln, brechen ab, fliegen hoch und landen irgendwo im Tal. Danach wächst ein neuer Fels nach. Lerne die Farben und entscheide blitzschnell, ob du ausweichst oder zugreifst.
+{rocks}
+Wer einem Felsen erst im letzten Moment ausweicht, bekommt Extrapunkte.
+
+■ SECHS HIMMEL, SECHSMAL ANDERES WETTER
+Fliege bei Sonnenaufgang, im Schnee, unter Sternen, durch einen Sandsturm, ins Abendrot und durch Regen mit Gewitter. Das Wetter verändert das Spiel: Wind drückt dich zur Seite, Blitze wecken die Felsen, und im Schnee gibt es mehr blaue Felsen, die alles einfrieren.
+
+■ EIN TAL NACH ECHTEM VORBILD
+Das Gelände beruht auf echten Höhendaten der Gegend um Göreme und Uçhisar. Pilzförmige Felsen, helle Täler voller Falten und die Burg auf dem Hügel: eines der bekanntesten Reiseziele für Ballonfahrten, jetzt auf deinem Handy.
+
+■ DAS RICHTIGE SPIEL FÜR DICH, WENN DU DAS MAGST
+- Ballonspiele, Flugspiele und Abenteuer am Himmel
+- Ausweichspiele und Reaktionsspiele
+- Arcade-Action mit Explosionen und Kombos
+- Gelegenheitsspiele für zwischendurch
+- Einfache Spiele, die mit einem Finger funktionieren
+- Offline-Spiele für Flugzeug, Bahn und Urlaub
+- Die Türkei, Reisen und schöne Landschaften
+
+■ TIPPS FÜR EINEN LANGEN FLUG
+- Ein wackelnder Fels startet gleich. Halte früh Abstand.
+- Wenig Leben? Berühre einen grünen Felsen vor dem Start.
+- Der Staubsauger lohnt sich dort, wo viele Gegenstände schweben.
+- Sind nur noch wenige Rivalen übrig, rückt ein Sandsturm näher. Flieg zur Mitte.
+
+■ HÄUFIGE FRAGEN
+Kann ich ohne Internet spielen? Ja, das Spiel funktioniert offline.
+Wie lange dauert eine Runde? Meist ein paar Minuten.
+Kann ich pausieren? Ja, jederzeit.
+Welche Sprachen gibt es? 20, darunter Deutsch, Englisch und Türkisch.
+
+Teile nach der Runde Level, Punkte und Abschüsse mit deinen Freunden. Wer fliegt am weitesten? Der Himmel über Kappadokien wartet!

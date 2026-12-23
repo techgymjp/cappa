@@ -22,7 +22,7 @@ const full = back + place(.9, 40), fore = place(.6, 205);
 (async () => {
   const b = await chromium.launch(), p = await b.newPage();
   const png = async (file, body, w, h = w, o = {}) => { fs.mkdirSync(path.dirname(file), { recursive: true }); await p.setViewportSize({ width: w, height: h }); await p.setContent(`<body style="margin:0;background:${o.bg || 'transparent'}"><div style="width:${w}px;height:${h}px;overflow:hidden;${o.css || ''}">${o.center ? `<div style="display:grid;place-items:center;height:100%">${svg(body, o.center, o.center)}</div>` : svg(body, w, h)}</div>`); await p.screenshot({ path: file, omitBackground: !o.bg }); };
-  await png(root + '/assets/icon-only.png', full, 1024); await png(root + '/assets/icon-foreground.png', fore, 1024); await png(root + '/assets/icon-background.png', back, 1024); await png(root + '/docs/store/icon-512.png', full, 512, 512, { bg: '#ffc58f' });
+  await png(root + '/assets/icon-only.png', full, 1024); await png(root + '/assets/icon-foreground.png', fore, 1024); await png(root + '/assets/icon-background.png', back, 1024); await png(root + '/docs/store/play/icon-512.png', full, 512, 512, { bg: '#ffc58f' });
   for (const [d, k] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]]) {
     const m = `${res}/mipmap-${d}/`; await png(m + 'ic_launcher.png', full, 48 * k, 48 * k, { css: `border-radius:${10 * k}px` }); await png(m + 'ic_launcher_round.png', full, 48 * k, 48 * k, { css: 'border-radius:50%' });
     await png(m + 'ic_launcher_foreground.png', fore, 108 * k); await png(m + 'ic_launcher_background.png', back, 108 * k);

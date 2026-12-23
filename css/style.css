@@ -72,7 +72,7 @@ dialog header .btn{min-height:44px;padding:6px 18px;font-size:15px;color:var(--i
 #kill{inset:0;overflow:hidden;display:grid;place-content:start center;justify-items:center;padding:var(--msg) var(--side) 0;text-align:center;opacity:0;pointer-events:none;font-synthesis:none;font-family:var(--display);color:#fff}
 #kill::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% 28%,#fff 0,#ffd75ecc 18%,#ff8a1e55 42%,transparent 70%);opacity:0}
 #kill b{white-space:nowrap;font-weight:900;font-size:calc(var(--big)*var(--n,1));line-height:1.15;color:#ffd62e;-webkit-text-stroke:.13em #8c1220;paint-order:stroke fill;filter:drop-shadow(0 .06em 0 #4d0812)}
-#kill i{font-style:normal;color:#fff}#kill span{font-size:calc(var(--big)*.62);line-height:1.25;-webkit-text-stroke:.16em #8c1220;paint-order:stroke fill}
+#kill i{font-style:normal;color:#fff}#kill span{direction:ltr;font-size:calc(var(--big)*.62);line-height:1.25;-webkit-text-stroke:.16em #8c1220;paint-order:stroke fill}
 :lang(ar) #kill b,:lang(ur) #kill b,:lang(hi) #kill b,:lang(bn) #kill b,:lang(ta) #kill b,:lang(th) #kill b{-webkit-text-stroke:0;text-shadow:2px 2px 0 #8c1220,-2px 2px 0 #8c1220,2px -2px 0 #8c1220,-2px -2px 0 #8c1220,0 5px 0 #4d0812}
 #kill.go{animation:killfade 1.5s both}#kill.go b{animation:slam .45s cubic-bezier(.2,1.6,.4,1) both}#kill.go span{animation:rise .5s .16s both}#kill.go::before{animation:flash .5s both}
 @keyframes killfade{0%,78%{opacity:1}100%{opacity:0}}@keyframes slam{0%{transform:scale(1.8) rotate(-7deg)}100%{transform:rotate(-3deg)}}@keyframes rise{0%{opacity:0;transform:scale(.6)}}@keyframes flash{0%{opacity:.6}100%{opacity:0}}

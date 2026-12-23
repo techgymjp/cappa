@@ -89,7 +89,7 @@ npm run android:sync
 npm run android:open
 ```
 
-アイコンと起動画面は `scripts/icons.js` が描く。ストアの掲載文と画像は `docs/store/` にあり、画像は `scripts/store.js` で撮り直せる。難しさは `node scripts/pilot.js 24 1 2 3`（回数、ステージ…）で測れる。
+アイコンと起動画面は `scripts/icons.js` が描く。ストアの掲載文と画像は `docs/store/` にあり、直し方と Google Play への登録のしかたは `docs/store/listing.md` にまとめた。難しさは `node scripts/pilot.js 24 1 2 3`（回数、ステージ…）で測れる。
 
 ## ライセンス
 
