@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert');
 const Sim = require('../js/sim.js'), { C } = Sim, dt = 1 / 60;
 const run = (g, sec, input) => { for (let i = 0; i < sec * 60 && !g.over; i++) { if (input) input(g); Sim.step(g, dt); } return g; };
-const lone = () => { const g = Sim.create({ rng: Sim.seeded(5) }); g.rocks = []; g.items = []; g.wait = g.wait.map(() => 1e9); g.itemT = 1e9; g.balloons.slice(2).forEach(b => b.alive = false); return g; };
+const lone = () => { const g = Sim.create({ rng: Sim.seeded(5) }); g.rocks = []; g.items = []; g.wait = g.wait.map(() => 1e9); g.itemT = 1e9; g.reserve = 0; g.boltT = 1e9; g.balloons.slice(2).forEach(b => b.alive = false); return g; };
 const rockAt = (b, kind) => ({ id: 999, kind, x: b.x, z: b.z, r: 6, h: 26, gy: 0, y: b.y - 18, t0: 0, t1: 1, state: 'stand', stand: 99, t: 0, v: 0, seed: 0 });
 
 test('ただの岩は即ゲームオーバー、ソフトクリームと黄金はボーナス', () => {
@@ -55,10 +55,10 @@ test('落下物に当たるとソフトクリームでもゲームオーバー',
     s.y = b.y + 12 - s.h * s.t0; g.rocks.push(s); run(g, 2, () => { b.vx = b.vz = 0; s.x = b.x; s.z = b.z; }); assert.ok(g.over); assert.equal(g.why, 'rock');
   }
 });
-test('最後の1機をミサイルで落とすとゲームクリア', () => {
+test('残りの1機をミサイルで落とすとゲームクリア', () => {
   const g = lone(), [b, r] = g.balloons;
   run(g, 20, () => { Object.assign(b, { zoneT: 0, x: 0, z: 40, y: 60, heading: 0 }); Object.assign(r, { x: 0, z: 0, y: 60, cd: 9 }); b.rapid = 5; });
-  assert.ok(g.won); assert.equal(g.rank, 1); assert.equal(g.kills, 1); assert.equal(g.score, C.PTS.kill + C.PTS.win);
+  assert.ok(g.won); assert.equal(g.kills, 1); assert.equal(g.score, C.PTS.kill + C.PTS.win * g.stage);
 });
 test('炎: 触れたライバルは爆発。ライバルの炎は前からだけ当たり、後ろからは当たらない', () => {
   const put = (mine, dz) => { const g = lone(), [b, r] = g.balloons; r.alive = true; g.balloons[2].alive = true; Object.assign(b, { x: 0, z: 60, y: 60, heading: 0 }); Object.assign(r, { x: 0, z: 60 + dz, y: 60 }); (mine ? b : r).fire = 5; Sim.step(g, dt); return [g, b, r]; };
@@ -71,6 +71,15 @@ test('掃除機はまわりのアイテムを吸い込み、雷は近くの3機�
 });
 test('落下物をぎりぎりでよけるとボーナス', () => {
   const g = lone(), b = Sim.me(g); Object.assign(b, { x: 0, z: 0, y: 60 }); g.rocks.push({ ...rockAt(b, 'rock'), state: 'fly', x: 15, z: 0, vx: 0, vz: 0, v: -10, y: 80, tx: 15, tz: 0 }); run(g, 3, () => { b.x = b.z = 0; b.y = 60; }); assert.ok(!g.over); assert.equal(g.score, C.PTS.near);
+});
+test('次のステージはスコアと体力を引き継ぎ、だんだん難しくなる', () => {
+  const g = Sim.create({ stage: 4, score: 1200, kills: 7, hp: 3 }); assert.deepEqual([g.stage, g.score, g.kills, Sim.me(g).hp, Sim.left(g)], [4, 1200, 7, 3, g.lv.total]);
+  for (let s = 1; s < 12; s++) { const a = Sim.level(s), b = Sim.level(s + 1); assert.ok(b.wait < a.wait && b.aim > a.aim && b.rush < a.rush && b.turn > a.turn && b.cd < a.cd && b.items <= a.items && b.hp >= a.hp && b.total >= a.total); } assert.equal(Sim.level(20).total, 200);
+});
+test('落とすそばから控えが離陸し、全機を落とすまで終わらない', () => {
+  const g = Sim.create({ rng: Sim.seeded(3) }), total = g.lv.total; let n = 0;
+  for (let i = 0; i < 60 * 200 && !g.over; i++) { Object.assign(Sim.me(g), { hp: 5, shield: 9, zoneT: 0 }); if (i % 20 === 0) { const b = g.balloons.find(b => b.alive && !b.me); if (b) { b.shield = 0; b.hp = .1; g.shots.push({ id: 1e6 + i, by: Sim.me(g), target: b, t: 0, life: 1, x: b.x, y: b.y, z: b.z, vx: 0, vy: 0, vz: 0 }); } } Sim.step(g, dt); n += g.events.filter(e => e.type === 'down').length; g.events.length = 0; assert.ok(Sim.alive(g) <= C.FIELD + 1); }
+  assert.ok(g.won); assert.equal(n, total); assert.equal(Sim.left(g), 0);
 });
 test('自機の出発直後は安全', () => {
   for (let s = 1; s < 30; s++) assert.ok(!run(Sim.create({ rng: Sim.seeded(s) }), 3).over);

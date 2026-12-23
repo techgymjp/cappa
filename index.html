@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body data-mode="title">
 <canvas id="view"></canvas>
@@ -30,6 +30,7 @@
 
 <section class="screen" id="play">
   <div class="top">
+    <div id="stage"></div>
     <div><span data-t="left"></span><strong id="left"></strong></div>
     <div class="pts"><span data-t="score"></span><strong id="score"></strong></div>
     <div id="hp" role="img"></div>
@@ -42,6 +43,7 @@
       <button class="ic" id="mute" data-tl="sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z"/><path class="on" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off2" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
     </div>
   </div>
+  <div id="fade"></div>
   <div id="cine"><i></i></div>
   <div id="kill" aria-live="polite"></div>
   <div id="toast" aria-live="polite"></div>
@@ -57,8 +59,8 @@
 
 <section class="screen" id="end">
   <div class="card">
-    <h2 id="endtitle"></h2><p id="why"></p>
-    <dl><div><dt data-t="rank"></dt><dd id="rRank"></dd></div><div><dt data-t="score"></dt><dd id="rScore"></dd></div><div><dt data-t="kills"></dt><dd id="rKills"></dd></div></dl>
+    <h2 id="endtitle"></h2><p id="rStage"></p><p id="why"></p>
+    <dl><div><dt data-t="left"></dt><dd id="rLeft"></dd></div><div><dt data-t="score"></dt><dd id="rScore"></dd></div><div><dt data-t="kills"></dt><dd id="rKills"></dd></div></dl>
     <div class="menu"><button class="btn main" id="again" data-t="retry"></button><button class="btn" id="share" data-t="share"></button><button class="btn" id="home" data-t="home"></button></div>
   </div>
 </section>
@@ -69,13 +71,13 @@
 </dialog>
 
 <script src="js/vendor/three.min.js"></script>
-<script src="js/dem.js?v=3"></script>
-<script src="js/sim.js?v=3"></script>
-<script src="js/i18n.js?v=3"></script>
-<script src="js/icons.js?v=3"></script>
-<script src="js/audio.js?v=3"></script>
-<script src="js/scene.js?v=3"></script>
-<script src="js/view.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/dem.js?v=4"></script>
+<script src="js/sim.js?v=4"></script>
+<script src="js/i18n.js?v=4"></script>
+<script src="js/icons.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/scene.js?v=4"></script>
+<script src="js/view.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>

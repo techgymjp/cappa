@@ -31,24 +31,27 @@
 
   // ---- 画面の切り替え ----
   function show(m) { mode = m; document.body.dataset.mode = m; }
-  function toTitle() { document.body.classList.remove('crash', 'boom'); Sound.stopMusic(); setPause(false); View.reset(); g = Sim.create({ demo: true }); show('title'); }
-  function start() {
+  function toTitle() { document.body.classList.remove('crash', 'boom'); Sound.stopMusic(); setPause(false); View.reset(); g = Sim.create({ demo: true }); View.weather(g.weather.id); show('title'); }
+  // 残った体力に2つ足して次のステージへ。スコアと撃墜数は持ち越す
+  function next() { start({ stage: g.stage + 1, score: g.score, kills: g.kills, hp: Math.min(C.PLAYER_HP, Sim.me(g).hp + 2) }); }
+  function banner(html) { const k = $('kill'); k.style.setProperty('--n', 1); k.innerHTML = html; fit(k, 1, innerWidth > innerHeight ? .5 : .92); k.classList.remove('go'); void k.offsetWidth; k.classList.add('go'); }
+  function fit(k, n, max = .92) { const w = k.firstChild.offsetWidth; if (w > innerWidth * max) k.firstChild.style.fontSize = `calc(clamp(34px,8vmin,72px)*${n * innerWidth * max / w})`; }   // 長い言語は幅に収める
+  function start(carry) {
     if (!ready) return;
     streak = 0; slowT = 0; dead = 0; hitAt2 = -1; quick = false; document.body.classList.remove('crash', 'boom'); killAt = hitAt = -99; document.body.classList.remove('storm', 'cold'); $('kill').classList.remove('go'); Sound.unlock(); Sound.startMusic(); View.reset(); View.cut(); setPause(false); keys.clear(); dropStick();
-    g = Sim.create(); g.balloons[0].heading = 0; show('play'); hud(true);
-    $('start').blur(); $('again').blur();
+    g = Sim.create(carry && carry.stage ? carry : {}); show('play'); View.weather(g.weather.id); hud(true); banner(`<b>${t('stage')} ${g.stage}</b>`); const f = $('fade'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    endT = 0; $('start').blur(); $('again').blur();
   }
   function setPause(p) { paused = p; $('pausebox').hidden = !p; if (p) Sound.suspend(); else if (mode === 'play') Sound.unlock(); }
   function result() {
-    $('endtitle').textContent = t(g.won ? 'win' : 'lose'); $('why').textContent = g.won ? '' : t({ shot: 'wShot', rock: 'wRock', storm: 'wStorm' }[g.why]);
-    $('rRank').textContent = `${g.rank}/${C.COUNT}`; $('rScore').textContent = g.score; $('rKills').textContent = g.kills;
-    document.body.classList.toggle('won', g.won);
+    $('endtitle').textContent = t('lose'); $('rStage').textContent = `${t('stage')} ${g.stage}`; $('why').textContent = t({ shot: 'wShot', rock: 'wRock', storm: 'wStorm' }[g.why]);
+    $('rLeft').textContent = Sim.left(g); $('rScore').textContent = g.score; $('rKills').textContent = g.kills;
   }
 
   // ---- シェア ----
   async function share() {
     const url = /^https?:/.test(location.href) ? location.href.split(/[?#]/)[0] : '';
-    const text = `${t('title')}\n${t('rank')} ${g.rank}/${C.COUNT}  ${t('score')} ${g.score}  ${t('kills')} ${g.kills}`;
+    const text = `${t('title')}\n${t('stage')} ${g.stage}  ${t('score')} ${g.score}  ${t('kills')} ${g.kills}`;
     if (navigator.share) { try { await navigator.share({ title: t('title'), text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(`${text}\n${url}`); }
     catch { const a = document.createElement('textarea'); a.value = `${text}\n${url}`; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) return; }
@@ -81,7 +84,7 @@
   addEventListener('blur', () => { keys.clear(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') setPause(true); else Sound.suspend(); } else if (mode === 'end') Sound.unlock(); });
 
-  $('start').onclick = start; $('again').onclick = start; $('home').onclick = $('quit').onclick = toTitle; $('share').onclick = share;
+  $('start').onclick = start; $('again').onclick = () => start({ stage: g.stage }); $('home').onclick = $('quit').onclick = toTitle; $('share').onclick = share;
   $('how').onclick = () => $('howbox').showModal(); $('howclose').onclick = () => $('howbox').close();
   $('pause').onclick = () => setPause(true); $('resume').onclick = () => setPause(false);
   const muteUI = () => document.body.classList.toggle('muted', Sound.muted);
@@ -105,7 +108,7 @@
   }
   function hud(force) {
     const b = Sim.me(g); if (force) for (const k in last) delete last[k];
-    set('left', Sim.alive(g)); set('score', g.score);
+    set('left', Sim.left(g)); set('score', g.score); set('stage', `${t('stage')} ${g.stage}`);
     if (last.hp !== b.hp) { last.hp = b.hp; [...$('hp').children].forEach((e, i) => e.classList.toggle('off', i >= b.hp)); $('hp').setAttribute('aria-label', b.hp + '/' + C.PLAYER_HP); }
     for (const e of $('fx').children) { const k = e.dataset.k, v = b[k], q = Math.ceil(v * 5); if (last[k] !== q) { last[k] = q; e.hidden = !q; e.lastElementChild.style.width = v / C[k.toUpperCase()] * 100 + '%'; } }
     const out = Math.hypot(b.x, b.z) > g.zone; if (last.cold !== b.slow > 0) { last.cold = b.slow > 0; document.body.classList.toggle('cold', last.cold); } if (last.out !== out) { last.out = out; document.body.classList.toggle('storm', out); }
@@ -116,11 +119,11 @@
   let combo = 0, hitAt = -9, streak = 0, killAt = -99, slowT = 0;
   function killed() {
     const gap = time - killAt; streak = gap < 9 ? streak + 1 : 1; killAt = time; const n = Math.min(streak, 5);
-    slowT = reduced ? 0 : gap > 2.5 ? .62 : .14;                 // 立て続けに落とすときは、流れを止めない
+    slowT = reduced ? 0 : gap > 6 ? .5 : 0;                 // 立て続けに落とすときは、流れを止めない
     if (!reduced) { View.punch(9 + n * 1.5); View.shake(.8 + n * .15); }
     Sound.play('kill', .95, 1 + (n - 1) * .122); if (navigator.vibrate) try { navigator.vibrate([30, 30, 70]); } catch { }
     const k = $('kill'); k.style.setProperty('--n', 1 + (n - 1) * .08); k.innerHTML = `<b>${t('down')}${streak > 1 ? ` <i>×${streak}</i>` : ''}</b><span>+${C.PTS.kill}</span>`;
-    const w = k.firstChild.offsetWidth; if (w > innerWidth * .92) k.firstChild.style.fontSize = `calc(clamp(34px,8vmin,72px)*${(1 + (n - 1) * .08) * innerWidth * .92 / w})`;   // 長い言語は幅に収める
+    fit(k, 1 + (n - 1) * .08);
     k.classList.remove('go'); void k.offsetWidth; k.classList.add('go');
   }
   View.onwreck = p => { if (mode === 'title') return; const b = Sim.me(g), v = Math.max(0, 1 - Math.hypot(p.x - b.x, p.z - b.z) / 150); Sound.play('explode', v); if (!reduced && v > .3) View.shake(v); };
@@ -128,7 +131,7 @@
   let dead = 0, hitAt2 = -1, quick = false;
   const pace = () => { if (reduced || !g.over || g.won || mode === 'title') return 1; if (hitAt2 >= 0) { const h = dead - hitAt2; return h < .5 ? .16 : Math.min(1, .16 + (h - .5) * 1.4); } return dead < .45 ? .07 : Math.min(1, .3 + (dead - .45) * 1.5); };
   View.onhero = () => { hitAt2 = dead; Sound.play('wreck', 1); if (!reduced) { View.shake(2.6); if (navigator.vibrate) try { navigator.vibrate([200, 60, 120]); } catch { } } document.body.classList.add('boom'); };
-  const hurry = e => { if (mode === 'play' && g.over && !g.won && dead > 2 && !e.repeat) quick = true; };
+  const hurry = e => { if (mode === 'play' && !paused && g.over && !e.repeat && (g.won ? endT > 1.8 : dead > 2)) quick = true; };
   addEventListener('pointerdown', hurry); addEventListener('keydown', hurry);
   let coinRun = 0, coinAt = -9;
   const pop = (e, v) => { View.boom(e.x, e.y, e.z); if (mode !== 'title') Sound.play('boom', v, .85 + Math.random() * .3); };
@@ -160,7 +163,7 @@
         if (e.kind === 'blast') { View.wave(e.b.x, e.b.y, e.b.z, C.BLAST_R * .55, '#ff9a3a', .7); View.smoke(e.b.x, e.b.y, e.b.z, 14, '#ffb060', 13, 34, 2, .8); View.burst(e.b.x, e.b.y, e.b.z, 40, ['#ffb52a', '#fff0a8', '#4a3a36'], 46, 1, 0); Sound.play('explode', e.me ? 1 : vol(e)); if (live && !reduced) View.shake(e.me ? 1 : vol(e)); }
       }
       if (e.type === 'over') { Sound.stopMusic(); Sound.play('doom', 1); dead = 0; hitAt2 = -1; slowT = 0; dropStick(); $('toast').classList.remove('go'); document.body.classList.remove('storm', 'cold'); document.body.classList.add('crash'); if (!reduced) { View.shake(1); if (navigator.vibrate) try { navigator.vibrate(120); } catch { } } }
-      if (e.type === 'win') { Sound.stopMusic(); Sound.play('win', .9); }
+      if (e.type === 'win') { Sound.stopMusic(); endT = 0; quick = false; }
     }
     g.events.length = 0;
   }
@@ -189,11 +192,14 @@
         if (hitAt2 >= 0 && was - hitAt2 < 1.1 && dead - hitAt2 >= 1.1) Sound.play('over', .8);
         done = quick || dead > 9 || (hitAt2 >= 0 && dead - hitAt2 > 2.4);
       }
-      if (g.over) { if (g.won ? (endT += dt) > 1.3 : done) { quick = false; endT = 0; const best = Math.max(g.score, +store.get('best') || 0); store.set('best', best); show('end'); result(); } }
+      if (g.won) {                                          // 最後の1機: 祝って、次のステージへ
+        const was = endT; endT += raw; if (was < .9 && endT >= .9) { slowT = 0; Sound.play('win', .9); banner(`<b>${t('clear')}</b><span>+${C.PTS.win * g.stage}</span>`); }
+        if (endT > 3.6 || quick) { endT = 0; next(); }
+      } else if (g.over) { if (done) { quick = false; endT = 0; const best = Math.max(g.score, +store.get('best') || 0); store.set('best', best); show('end'); result(); } }
     }
     if (g.won && Math.random() < dt * 14) { const p = View.SKINS[Math.floor(Math.random() * 8)].slice(0, 3); View.burst(b.x + (Math.random() - .5) * 24, b.y + 9, b.z + (Math.random() - .5) * 24, 6, p, 6, .5, 2); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('go');
-    View.camera(g, dt, time, mode === 'play' && g.over ? 'end' : mode); if (mode === 'play' && !g.over) hud(); View.render();
+    View.camera(g, dt, time, mode === 'play' && g.over ? 'end' : mode); if (mode === 'play' && (!g.over || g.won)) hud(); View.render();
   }
 
   // ---- 起動: 音と風景をすべて用意してからスタートできる ----
@@ -205,9 +211,9 @@
     await new Promise(r => setTimeout(r, 30));
     const t0 = performance.now(); try { View.init($('view'), lite); window.__build = Math.round(performance.now() - t0); } catch (e) { console.error(e); $('start').textContent = 'WebGL ✕'; return; }
     howto(); document.querySelectorAll('#fx [data-k]').forEach(e => e.prepend(Icons.draw({ triple: 'gold', slow: 'freeze' }[e.dataset.k] || e.dataset.k, 96)));
-    g = Sim.create({ demo: true }); bar(.3); requestAnimationFrame(frame);
+    g = Sim.create({ demo: true }); View.weather(g.weather.id); bar(.3); requestAnimationFrame(frame);
     await Sound.load(p => bar(.3 + p * .7));
     ready = true; $('start').disabled = false; $('start').textContent = t('start');
   })();
-  if (params.has('debug')) window.__game = { killed, get g() { return g; }, View, Sound, get mode() { return mode; } };
+  if (params.has('debug')) window.__game = { killed, start, get g() { return g; }, View, Sound, get mode() { return mode; } };
 })();

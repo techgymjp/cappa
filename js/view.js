@@ -178,8 +178,11 @@ const View = (() => {
 
   function smoke(x, y, z, n, color, size, sp, up = 3, life = 1.6) {
     if (lite) n = Math.ceil(n * .5);
-    for (let i = 0; i < n; i++) { const o = smokes[smokeI = (smokeI + 1) % smokes.length], a = i / n * 6.283 + Math.random(); Object.assign(o, { life, max: life, vx: Math.cos(a) * sp * (.6 + Math.random() * .6), vz: Math.sin(a) * sp * (.6 + Math.random() * .6), vy: up * (.4 + Math.random()), s: size * (.7 + Math.random() * .6) }); o.p.position.set(x, y, z); o.p.material.color.set(color); o.p.visible = true; }
+    for (let i = 0; i < n; i++) { const o = smokes[smokeI = (smokeI + 1) % smokes.length], a = i / n * 6.283 + Math.random(); Object.assign(o, { life, max: life, vx: Math.cos(a) * sp * (.6 + Math.random() * .6), vz: Math.sin(a) * sp * (.6 + Math.random() * .6), vy: up * (.4 + Math.random()), s: size * (.7 + Math.random() * .6) }); o.p.position.set(x, y, z); o.p.material.color.set(color); if (!/^#ff/.test(color)) o.p.material.color.multiplyScalar(sky.dim || 1); o.p.visible = true; }
   }
+  // 天候を切り替える。夜は砂煙も暗く、気球はバーナーの火で内側から光る
+  let sky = {};
+  function weather(id) { sky = world.weather(id); storm.material.color.set(sky.wall || '#fff').multiplyScalar(sky.night ? .55 : 1); trail.material.color.set('#f6f0e8').multiplyScalar(Math.sqrt(sky.dim || 1)); }
   // 稲妻: 空から折れ曲がって落ちる光の帯
   const bolts = [];
   function bolt(x, y, z) {
@@ -319,8 +322,9 @@ const View = (() => {
       let o = balloons.get(b.id); if (!o) balloons.set(b.id, o = makeBalloon(b));
       const ice = b.ice > 0 || b.slow > 0; o.cube.visible = ice && !b.me;
       o.g.position.set(b.x, b.y + (ice ? 0 : Math.sin(t * 1.7 + b.id) * .25), b.z); o.g.rotation.set(-b.vy * .008, -b.heading, -b.bank * .2);
+      o.g.scale.setScalar(b.age < 0 ? .08 + .92 * Sim.smooth(-1.4, 0, b.age) : 1);                    // 谷底でふくらんで飛び立つ
       o.flame.visible = b.input.climb > .2 && !ice; o.flame.scale.set(1, .8 + Math.random() * .5, 1);
-      o.mat.emissive.set(ice ? '#3ab8e8' : b.hurt > 0 ? '#ffffff' : '#ffb27a'); o.mat.emissiveIntensity = ice ? .45 : b.hurt > .35 ? 1.1 : o.flame.visible ? .42 : .1;
+      o.mat.emissive.set(ice ? '#3ab8e8' : b.hurt > 0 ? '#ffffff' : '#ffb27a'); o.mat.emissiveIntensity = ice ? .45 : b.hurt > .35 ? 1.1 : sky.night ? (o.flame.visible ? 1 : .5) + Math.sin(t * 9 + b.id) * .05 : o.flame.visible ? .42 : .1;
       const arm = b.rapid > 0 || b.triple > 0; if (arm && !o.pod) { o.pod = model.rapid.clone(); o.pod.scale.setScalar(.42); o.pod.position.y = -9.1; o.g.add(o.pod); }
       if (o.pod) { o.pod.visible = arm; o.pod.rotation.y = Math.PI / 2 + .8; o.pod.position.z = b.cd > 0 ? b.cd * 1.6 : 0; }        // 発射のたびに反動で下がる
       if (b.fire > 0 && !ice) {                                 // 炎をまとう
@@ -402,16 +406,16 @@ const View = (() => {
     const b = Sim.me(g); shake = Math.max(0, shake - dt * 2.2);
     if (mode === 'title') {
       const a = Math.sin(t * .05) * .3 + .1; cam.position.set(Math.sin(a) * 125, 47, 60 + Math.cos(a) * 60); cam.lookAt(0, W < H ? 44 : 38, -150);
-      world.tick(t, 0, 30); return;
+      world.tick(t, 0, 30, H * scale); return;
     }
     // カメラのすぐ前に来た気球やアイテムは、視界をふさがないよう消す
     balloons.forEach(o => { const d = cam.position.distanceTo(o.g.position); o.mat.transparent = d < 24; o.mat.opacity = clamp((d - 12) / 12, 0, 1); o.g.visible = d > 12; if (d < 24) o.cube.visible = false; o.body.visible = d > 17; });
     items.forEach(o => { o.g.visible = cam.position.distanceTo(o.g.position) > 20; });
-    if (hero) { heroCam(dt); world.tick(t, hero.to.x, hero.to.z); return; }
+    if (hero) { heroCam(dt); world.tick(t, hero.to.x, hero.to.z, H * scale); return; }
     if (mode === 'end') {
       orbit += dt * .25; const a = b.heading + Math.PI + orbit, d = 34;
       cam.position.lerp(V(b.x + Math.sin(a) * d, Math.max(b.y + 9, ground(b.x, b.z) + 24), b.z - Math.cos(a) * d), Math.min(1, dt * 1.5)); cam.lookAt(b.x, b.y - 1, b.z);
-      world.tick(t, b.x, b.z); return;
+      world.tick(t, b.x, b.z, H * scale); return;
     }
     camH += Sim.wrap(b.heading - camH) * Math.min(1, dt * 5);
     const fx = Math.sin(camH), fz = -Math.cos(camH), back = W < H ? 33 : 31;
@@ -422,9 +426,9 @@ const View = (() => {
     cam.lookAt(b.x + fx * 45, b.y + 2, b.z + fz * 45);
     if (shake > 0) { cam.position.x += (Math.random() - .5) * shake * 1.6; cam.position.y += (Math.random() - .5) * shake * 1.6; }
     const f = (W < H ? 72 : 55) + (b.boost > 0 ? 10 : 0) - punch; punch = Math.max(0, punch - dt * 26); if (Math.abs(cam.fov - f) > .1) { cam.fov += (f - cam.fov) * Math.min(1, dt * 5); cam.updateProjectionMatrix(); }
-    world.tick(t, b.x + fx * 45, b.z + fz * 45);
+    world.tick(t, b.x + fx * 45, b.z + fz * 45, H * scale);
   }
   const cut = () => { camera.on = false; camH = 0; };
   const v3 = new THREE.Vector3();
-return { init, resize, slower, sync, camera, cut, reset, burst, boom, bolt, smoke, wave, crash, wreck, SKINS, render: () => R.render(scene, cam), punch: v => { punch = v; }, shake: v => { shake = Math.max(shake, v); }, info: () => ({ ...R.info.render, scale }) };
+return { init, weather, resize, slower, sync, camera, cut, reset, burst, boom, bolt, smoke, wave, crash, wreck, SKINS, render: () => R.render(scene, cam), punch: v => { punch = v; }, shake: v => { shake = Math.max(shake, v); }, info: () => ({ ...R.info.render, scale }) };
 })();

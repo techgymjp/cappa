@@ -5,9 +5,22 @@ const Scenery = (() => {
   const col = h => new THREE.Color(h), mix = (a, b, k) => a + (b - a) * k;
   const SUN = new THREE.Vector3(-.88, .36, .42).normalize();           // 東南東から昇る朝日
 
-  // 空気の色。朝日の側は金色、反対側は青みのある薄紅。霧と空の地平線で共用する（表示色）
-  const HAZE = `vec3 haze(vec3 d){ float s = dot(normalize(d), vec3(${SUN.toArray().map(v => v.toFixed(4))}));
-    vec3 c = mix(vec3(.71,.68,.74), vec3(.93,.80,.68), smoothstep(-.7,.6,s)); return mix(c, vec3(1.,.86,.62), pow(max(s,0.),5.) * .8); }`;
+  // 天候。空気の色 a=太陽の反対側 b=太陽側 c=太陽のまわり。空 low/mid/top、雲の色と量、日差し、地面の雪、降るもの
+  const W = {
+    morning: { a: '#b5adbd', b: '#edccad', c: '#ffdb9e', low: '#ccb8c2', mid: '#8cadd6', top: '#4573b5', cloud: '#eddbde', cloudSun: '#ffe6bd', cover: 0, disc: '#fff2cc', sun: '#ffd0a0', sunK: 1, sky: '#c3d2ee', soil: '#b98f6c', skyK: 1, near: 60, far: 1 },
+    snow: { a: '#b9c4d4', b: '#d6dde6', c: '#eef0f0', low: '#c3cddb', mid: '#a9b8cc', top: '#8fa3bd', cloud: '#e2e8f0', cloudSun: '#f4f4f2', cover: .3, disc: '#f4f2ea', discK: .25, sun: '#dfe8f6', sunK: .5, sky: '#dbe6f7', soil: '#aab4c4', skyK: 1.35, near: 40, far: .5, snow: 1, leaf: '#dfe6ee', fall: { n: 1, color: '#ffffff', size: 1.5, v: [3, -9, 2], o: .9 } },
+    night: { a: '#141b38', b: '#27325c', c: '#5a6da3', low: '#1a2348', mid: '#101838', top: '#070b20', cloud: '#2b365f', cloudSun: '#7f92c4', cover: -.06, disc: '#f3f3e0', discK: 1, moon: 1, sun: '#9db4ff', sunK: .5, sky: '#6f86cc', soil: '#38406a', skyK: .8, near: 70, far: 1.1, night: 1, leaf: '#8f9cc8', dim: .4, wall: '#8a7aa8' },
+    sand: { a: '#b98a56', b: '#d6a566', c: '#efc684', low: '#c0905a', mid: '#b48450', top: '#a07244', cloud: '#cfa066', cloudSun: '#e8bc7c', cover: .25, disc: '#ffeec0', discK: .4, sun: '#ffc27a', sunK: .55, sky: '#e2b67e', soil: '#a87a4c', skyK: 1.15, near: 22, far: .24, leaf: '#d9bf90', fall: { n: 1, color: '#f7dba6', size: 3.6, v: [46, -3, 14], o: .75, line: 2 } },
+    sunset: { a: '#76587f', b: '#e88455', c: '#ffb04f', low: '#c2708a', mid: '#77578f', top: '#33386f', cloud: '#c77a86', cloudSun: '#ffb273', cover: .06, disc: '#ffe3a0', sun: '#ff8d4a', sunK: 1.05, sky: '#b795cc', soil: '#96604f', skyK: .85, near: 60, far: .95, leaf: '#e8b48c', dim: .85 },
+    rain: { a: '#5b6574', b: '#74808f', c: '#8a949f', low: '#5d6877', mid: '#465160', top: '#353f4e', cloud: '#6f7a88', cloudSun: '#8d98a4', cover: .34, disc: '#ffffff', discK: 0, sun: '#c4d2e4', sunK: .3, sky: '#97a8bf', soil: '#5e6066', skyK: 1.1, near: 35, far: .5, wet: 1, leaf: '#aebc9c', dim: .65, wall: '#9a8a80', fall: { n: 1, color: '#c9dcf2', size: 4.2, v: [6, -75, 3], o: .85, line: 1 } },
+  };
+  // 全部の素材で共有する値。天候を変えると、霧も空も地面もいっぺんに変わる
+  const U = {}; for (const k of ['a', 'b', 'c', 'low', 'mid', 'top', 'cloud', 'cloudSun', 'disc']) U['w_' + k] = { value: col(W.morning[k]) }; for (const k of ['cover', 'discK', 'snow', 'wet', 'moon', 'hide']) U['w_' + k] = { value: 0 };
+  U.w_sunC = { value: new THREE.Color() };
+  const plain = c => new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace);                      // シェーダーでは表示色のまま扱う
+  THREE.Material.prototype.onBeforeCompile = s => { Object.assign(s.uniforms, U); };
+  const HAZE = `uniform vec3 w_a, w_b, w_c; vec3 haze(vec3 d){ float s = dot(normalize(d), vec3(${SUN.toArray().map(v => v.toFixed(4))}));
+    vec3 c = mix(w_a, w_b, smoothstep(-.7,.6,s)); return mix(c, w_c, pow(max(s,0.),5.) * .8); }`;
   THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying float vFogDepth; varying vec3 vFogDir;\n#endif';
   THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvFogDepth = -mvPosition.z; vFogDir = (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz;\n#endif';
   THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\nuniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogDir; uniform float fogNear; uniform float fogFar;\n${HAZE}\n#endif`;
@@ -38,7 +51,7 @@ const Scenery = (() => {
   function rockMaterial({ terrain = false, lite = false, tint = '#fff', glow = '#000' } = {}) {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, color: tint, emissive: glow });
     m.onBeforeCompile = s => {
-      s.uniforms.rt = { value: rockTexture(lite) };
+      s.uniforms.rt = { value: rockTexture(lite) }; Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           mat4 mm_ = modelMatrix;
@@ -48,7 +61,7 @@ const Scenery = (() => {
           vW = (mm_ * vec4(transformed, 1.)).xyz;
           vWN = mat3(mm_) * (normal / vec3(dot(mm_[0].xyz, mm_[0].xyz), dot(mm_[1].xyz, mm_[1].xyz), dot(mm_[2].xyz, mm_[2].xyz)));`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 vW; varying vec3 vWN; uniform sampler2D rt;
+          varying vec3 vW; varying vec3 vWN; uniform sampler2D rt; uniform float w_snow, w_wet;
           vec3 bump_;                                            // 三方向から貼り、傾きは世界座標で足し合わせる
           vec2 tri(vec3 w, float k, float s){ vec4 a = texture2D(rt, vW.zy*k), b = texture2D(rt, vW.xz*k), c = texture2D(rt, vW.xy*k);
             bump_ += s * (vec3(0., a.b - .5, a.g - .5) * w.x + vec3(b.g - .5, 0., b.b - .5) * w.y + vec3(c.g - .5, c.b - .5, 0.) * w.z);
@@ -65,7 +78,9 @@ const Scenery = (() => {
           float run = texture2D(rt, vec2((vW.x + vW.z)*.05, vW.y*.006)).r;
           diffuseColor.rgb *= 1. - steep * .3 * smoothstep(.5, .72, run);
           diffuseColor.rgb *= (.74 + .52 * b_.x) * (.78 + .44 * a_.x) * mix(${terrain ? '.9' : '.74'}, 1., b_.y);
-          ${lite ? (terrain ? 'diffuseColor.rgb *= .8 + .4 * texture2D(rt, vW.xz*.42).r;' : '') : 'vec2 c_ = tri(w3, .55, .9 * far_); diffuseColor.rgb *= mix(1., (.78 + .44 * c_.x) * mix(.86, 1., c_.y), far_);'}`)
+          ${lite ? (terrain ? 'diffuseColor.rgb *= .8 + .4 * texture2D(rt, vW.xz*.42).r;' : '') : 'vec2 c_ = tri(w3, .55, .9 * far_); diffuseColor.rgb *= mix(1., (.78 + .44 * c_.x) * mix(.86, 1., c_.y), far_);'}
+          float sn = w_snow * ${tint === '#fff' ? '1.' : '.6'} * smoothstep(.42, .72, wn.y + (b_.x - .5) * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.91,1.), sn);          // 上を向いた面に雪が積もる
+          diffuseColor.rgb *= 1. - w_wet * .32;`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           normal = normalize(normal - (viewMatrix * vec4(bump_, 0.)).xyz * ${lite ? '1.1' : '1.5'});`);
     };
@@ -126,14 +141,15 @@ const Scenery = (() => {
     return new THREE.Mesh(new THREE.SphereGeometry(1900, 24, 16), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { rt: { value: rockTexture(lite) } },
       vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `varying vec3 d; ${HAZE}
+      fragmentShader: `varying vec3 d; ${HAZE} uniform vec3 w_low, w_mid, w_top, w_cloud, w_cloudSun, w_disc; uniform float w_cover, w_discK, w_moon;
         uniform sampler2D rt; float fb(vec2 p){ return texture2D(rt, p * .11).r * .55 + texture2D(rt, p * .27 + .3).r * .3${lite ? ' + .075' : ' + texture2D(rt, p * .7 + .7).r * .15'}; }
         void main(){ vec3 v = normalize(d), sun = vec3(${SUN.toArray().map(x => x.toFixed(4))}); float y = max(v.y, 0.), s = max(dot(v, sun), 0.);
-          vec3 c = mix(haze(vec3(v.x, .02, v.z)), vec3(.80,.72,.76), smoothstep(0.,.16,y) * (1. - s * .7));
-          c = mix(c, vec3(.55,.68,.84), smoothstep(.06,.38,y)); c = mix(c, vec3(.27,.45,.71), smoothstep(.3,1.,y));
-          vec2 q = v.xz / (v.y + .22); q += (fb(q * .7) - .5) * 1.1; float cl = smoothstep(.5,.78, fb(q * vec2(.55,1.25) + 4.)) * smoothstep(.05,.24,y) * (1. - smoothstep(.5,.95,y) * .6);
-          c = mix(c, mix(vec3(.93,.86,.87), vec3(1.,.9,.74), pow(s, 2.)), cl * .75);
-          c += vec3(1.,.72,.38) * (pow(s, 9.) * .2 + pow(s, 90.) * .35) + vec3(1.,.95,.8) * smoothstep(.9988,.9994,s);
+          vec3 c = mix(haze(vec3(v.x, .02, v.z)), w_low, smoothstep(0.,.16,y) * (1. - s * .7));
+          c = mix(c, w_mid, smoothstep(.06,.38,y)); c = mix(c, w_top, smoothstep(.3,1.,y));
+          vec2 q = v.xz / (v.y + .22); q += (fb(q * .7) - .5) * 1.1; float cl = smoothstep(.5 - w_cover,.78 - w_cover * .7, fb(q * vec2(.55,1.25) + 4.)) * smoothstep(.05,.24,y) * (1. - smoothstep(.5,.95,y) * .6);
+          c = mix(c, mix(w_cloud, w_cloudSun, pow(s, 2.)), cl * .75);
+          c += w_c * vec3(1.,.84,.6) * (pow(s, 9.) * .2 + pow(s, 90.) * .35) * w_discK * (1. - w_moon * .6) + w_disc * smoothstep(.9988 - w_moon * .0016,.9994 - w_moon * .0016,s) * w_discK;
+          if (w_moon > 0.) { vec3 g = floor(v * 190.), f = fract(v * 190.) - .5; float h = fract(sin(dot(g, vec3(12.99,78.23,37.72))) * 43758.5); c += vec3(.9,.94,1.) * step(.9965, h) * smoothstep(.42, .05, length(f)) * smoothstep(.02,.3,y) * (1. - cl) * (.5 + 200. * (h - .9965)); }
           gl_FragColor = vec4(c, 1.); }`,
     }));
   }
@@ -231,7 +247,9 @@ const Scenery = (() => {
       const a = (r() - .5) * 2.6, d = 44 + r() * 62, x = cx + Math.sin(a) * d * 1.3, z = cz + Math.cos(a) * d, s = 2.4 + r() * 2.6, h = 3 + r() * 3.4;
       houses.push({ x, z, y: ground(x, z) + h / 2 - .8, sx: s * (1 + r() * .8), sy: h, sz: s, a: a + (r() - .5) * .5 });
     }
-    inst(hg, new THREE.MeshLambertMaterial({ map: wt }), houses, (_, i) => hc[i % 4]);
+    const nc = document.createElement('canvas'); nc.width = nc.height = 128; const nx = nc.getContext('2d'); nx.fillStyle = '#000'; nx.fillRect(0, 0, 128, 128); nx.fillStyle = '#ffc466'; for (const [x, y] of [[20, 30], [92, 30], [20, 78], [58, 80]]) nx.fillRect(x, y, 16, 22);
+    const nt = new THREE.CanvasTexture(nc); nt.colorSpace = THREE.SRGBColorSpace; const house = new THREE.MeshLambertMaterial({ map: wt, emissiveMap: nt, emissive: '#fff', emissiveIntensity: 0 });
+    inst(hg, house, houses, (_, i) => hc[i % 4]);
 
     // 谷底のポプラ、低木、枯れ草
     const trees = [], bush = [], grass = [];
@@ -242,30 +260,39 @@ const Scenery = (() => {
       else if (wet > .47 && r() < .55) { const s = 1.3 + r() * 2.2; bush.push({ x, z, y: y - .25, sx: s * 1.2, sy: s * .85, a: r() * 3 }); }
       else if (!lite && d < 230) grass.push({ x, z, y: y - .1, sx: .9 + r(), sy: .5 + r() * .7, a: r() * 3 });
     }
-    const leaf = k => new THREE.MeshLambertMaterial({ map: leafTexture(k), alphaTest: .35, side: THREE.DoubleSide }), hue = ['#ffffff', '#e8dcae', '#cfe0b4', '#f4d9a0'].map(col), hues = (_, i) => hue[i % 4];
+    const leaves = [], leaf = k => { const m = new THREE.MeshLambertMaterial({ map: leafTexture(k), alphaTest: .35, side: THREE.DoubleSide }); leaves.push(m); return m; }, hue = ['#ffffff', '#e8dcae', '#cfe0b4', '#f4d9a0'].map(col), hues = (_, i) => hue[i % 4];
     inst(cross(3), leaf('poplar'), trees, hues, true, false); inst(cross(3), leaf('bush'), bush, hues, true, false); if (grass.length) inst(cross(2), leaf('grass'), grass, hues, false, false);
 
     // 雪をかぶったエルジェス山（実際の方角、朝日のすぐ隣）
     const e = 229.24 * Math.PI / 180, eg = rockGeometry('', { seed: 5, segs: lite ? 40 : 80, rings: 30, rough: .16, lean: 0, prof: t => Math.pow(1 - t, 1.5) + .012, colorAt: (t, a, c) => c.set('#8d8fa6').lerp(col('#f4ece8'), smooth(.32, .62, t + (noise(a * 9, t * 5) - .5) * .5)) });
-    const erc = new THREE.Mesh(eg, new THREE.ShaderMaterial({ vertexColors: true, vertexShader: 'varying vec3 c, d; varying float y; void main(){ c = color; y = position.y; vec4 w = modelMatrix * vec4(position, 1.); d = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec3 c, d; varying float y; ${HAZE} void main(){ gl_FragColor = vec4(mix(sqrt(c), haze(d), mix(.96, .42, smoothstep(.0, .55, y))), 1.); }` }));
+    const erc = new THREE.Mesh(eg, new THREE.ShaderMaterial({ vertexColors: true, vertexShader: 'varying vec3 c, d; varying float y; void main(){ c = color; y = position.y; vec4 w = modelMatrix * vec4(position, 1.); d = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying vec3 c, d; varying float y; uniform float w_hide; uniform vec3 w_sunC; ${HAZE} void main(){ gl_FragColor = vec4(mix(sqrt(c) * w_sunC, haze(d), mix(mix(.96, .42, smoothstep(.0, .55, y)), 1., w_hide)), 1.); }` }));
     erc.position.set(Math.sin(e) * 1420, -20, -Math.cos(e) * 1420); erc.scale.set(720, 215, 720); scene.add(erc);
 
-    // 遠くの空を埋める観光気球
-    const cv = document.createElement('canvas'); cv.width = 192; cv.height = 64; const x2 = cv.getContext('2d');
-    for (let i = 0; i < 24; i++) { x2.fillStyle = i % 3 ? '#fff' : '#a39a96'; x2.fillRect(i * 8, 0, 8, 64); x2.fillStyle = '#0002'; x2.fillRect(i * 8, 0, 1, 64); } x2.fillStyle = '#fffc'; x2.fillRect(0, 26, 192, 9);
-    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-    const far = [], fc = ['#c8402f', '#e0962c', '#2f6aa8', '#6f4386', '#e8d8ae', '#2a8078', '#d6d2cc', '#b33148'].map(col);
-    for (let i = 0; i < (lite ? 46 : 130); i++) { const a = r() * 6.283, d = 330 + r() * 560, s = 1 + r() * .5; far.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, y: 70 + Math.pow(r(), 1.4) * 190, sx: s, sy: s }); }
-    const fm = inst(envelopeGeometry(lite ? 14 : 24, lite ? 7 : 10), new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide, emissive: '#2c1c12' }), far, (_, i) => fc[i % 8], false);
-    const bk = inst(new THREE.BoxGeometry(1.6, 1.1, 1.1).translate(0, -7.2, 0), new THREE.MeshLambertMaterial({ color: '#5f3d24' }), far, null, false);
-
-    scene.add(new THREE.HemisphereLight('#c3d2ee', '#b98f6c', lite ? 1.35 : 1.25));
+    const hemi = new THREE.HemisphereLight('#c3d2ee', '#b98f6c', 1); scene.add(hemi);
     const sun = new THREE.DirectionalLight('#ffd0a0', lite ? 2.5 : 4.2); sun.position.copy(SUN).multiplyScalar(160); scene.add(sun, sun.target);
     if (!lite) {
       sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .5; sun.shadow.radius = 2.5;
       Object.assign(sun.shadow.camera, { left: -115, right: 115, top: 115, bottom: -115, near: 1, far: 460 });
     }
-    return { sun, tick(t, x, z) { fm.rotation.y = bk.rotation.y = t * .003; if (!lite) { const s = 230 / 2048 * 4; x = Math.round(x / s) * s; z = Math.round(z / s) * s; sun.target.position.set(x, 10, z); sun.position.set(x, 10, z).addScaledVector(SUN, 210); } } };
+    // 降る雪・雨すじ・流れる砂。カメラのまわりの箱の中で繰り返す
+    const N = lite ? 700 : 2600, box = 90, pg = new THREE.BufferGeometry(), pp = new Float32Array(N * 3); for (let i = 0; i < pp.length; i++) pp[i] = r() * box; pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+    const pu = { off: { value: V(0, 0, 0) }, color: { value: new THREE.Color() }, size: { value: 1 }, line: { value: 0 }, op: { value: 1 }, px: { value: 400 } };
+    const fall = new THREE.Points(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pu,
+      vertexShader: `uniform vec3 off; uniform float size, px, line; varying float k; void main(){ vec3 p = mod(position + off - cameraPosition, ${box}.) - ${box / 2}.; p.x += line > .5 ? 0. : sin(off.y * .3 + position.x) * .8; vec4 m = viewMatrix * vec4(p + cameraPosition, 1.); float d = -m.z; k = smoothstep(2., 8., d) * (1. - smoothstep(${box / 2 - 12}., ${box / 2}., length(p))); gl_Position = projectionMatrix * m; gl_PointSize = clamp(size * (.6 + .8 * fract(position.x * 7.)) * px / d * .35, 1., 70.); }`,
+      fragmentShader: 'uniform vec3 color; uniform float line, op; varying float k; void main(){ vec2 q = gl_PointCoord - .5; if (line > 1.5) q = vec2(q.y - q.x * .1, q.x); float a = line > .5 ? smoothstep(.035, .0, abs(q.x + q.y * .08)) * smoothstep(.5, .2, abs(q.y)) : smoothstep(.5, .12, length(q)); gl_FragColor = vec4(color, a * k * op); }' }));
+    fall.frustumCulled = false; fall.renderOrder = 4; fall.visible = false; scene.add(fall);
+    let now, last = 0;
+    // 天候を切り替える
+    function weather(id) {
+      now = W[id]; for (const k in U) { const v = now[k.slice(2)]; if (U[k].value.isColor) { if (v && k !== 'w_sunC') U[k].value.copy(plain(v)); } else U[k].value = v ?? (k === 'w_discK' ? 1 : 0); }
+      U.w_hide.value = clamp((1 - now.far) * 1.3, 0, 1); U.w_sunC.value.setScalar(now.dim || 1);
+      sun.color.set(now.sun); sun.intensity = (lite ? 2.5 : 4.2) * now.sunK; hemi.color.set(now.sky); hemi.groundColor.set(now.soil); hemi.intensity = (lite ? 1.35 : 1.25) * now.skyK;
+      scene.fog.near = now.near; scene.fog.far = (lite ? 620 : 700) * now.far; house.emissiveIntensity = now.night ? 1.6 : 0; leaves.forEach(m => m.color.set(now.leaf || '#fff'));
+      const f = now.fall; fall.visible = !!f; if (f) { pu.color.value.copy(plain(f.color)); pu.size.value = f.size; pu.line.value = f.line || 0; pu.op.value = f.o; }
+      return now;
+    }
+    weather('morning');
+    return { sun, weather, tick(t, x, z, px) { const dt = Math.min(.1, Math.max(0, t - last)), f = now && now.fall; last = t; if (f) { pu.px.value = px; pu.off.value.x += f.v[0] * dt; pu.off.value.y += f.v[1] * dt; pu.off.value.z += f.v[2] * dt; } if (!lite) { const s = 230 / 2048 * 4; x = Math.round(x / s) * s; z = Math.round(z / s) * s; sun.target.position.set(x, 10, z); sun.position.set(x, 10, z).addScaledVector(SUN, 210); } } };
   }
   return { build, rockGeometry, rockMaterial, envelopeGeometry, SUN, tuffColor };
 })();

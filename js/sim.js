@@ -2,18 +2,19 @@
 // 単位はメートルと秒。y が上。heading=0 で -z 方向を向く。
 const Sim = (() => {
   const C = {
-    COUNT: 20,              // 自分を含む気球の数
+    FIELD: 26,              // 同時に飛ぶライバルの数。落ちるそばから次が離陸する
     SPEED: 14, STRAFE: 12, TURN: .8, CLIMB: 13,
     R: 4, FOOT: 8,          // 球皮の半径 / 中心からカゴ底まで
     CEIL: 78, ARENA: 215,
-    PLAYER_HP: 5, RIVAL_HP: 3,
+    PLAYER_HP: 5,
     MISSILE: 78, MISSILE_LIFE: 3.2, SEEK: 125,     // ミサイルの最高速 / 寿命 / 狙える距離
-    ZONE_WAIT: 20, ZONE_TIME: 130, ZONE_MIN: 34, ZONE_TICK: 2.5,
+    ZONE_WAIT: 60, ZONE_MIN: 60, ZONE_TICK: 2.5,
     GROW: 2.2, RUMBLE: 1.8, LAUNCH: 40, GRAV: 15, FLOAT: 22, SLOW: 2.5, RED_R: 30, BLUE_R: 36,
-    TRIPLE: 9, RAPID: 8, SHIELD: 7, BOOST: 5, FREEZE: 4, BLAST_R: 95, FIRE: 7, VACUUM: 6, SUCK: 80, ITEMS: 13, RUSH: 24,
-    PTS: { kill: 500, soft: 300, gold: 1000, green: 0, near: 200, coin: 100, win: 3000 },
+    TRIPLE: 9, RAPID: 8, SHIELD: 7, BOOST: 5, FREEZE: 4, BLAST_R: 95, FIRE: 7, VACUUM: 6, SUCK: 80,
+    PTS: { kill: 500, soft: 300, gold: 1000, green: 0, near: 200, coin: 100, win: 1000 },
   };
   const ITEM_KINDS = ['rapid', 'fire', 'vacuum', 'thunder', 'shield', 'boost', 'freeze', 'blast'], ITEM_POOL = [...ITEM_KINDS, 'rapid', 'fire'];   // ミサイルと炎は多めに出る
+  const hyp = (a, b, c = 0) => Math.sqrt(a * a + b * b + c * c);           // Math.hypot は遅い
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -41,7 +42,7 @@ const Sim = (() => {
   const ridge = (x, y) => 1 - Math.abs(noise(x, y) * 2 - 1);
 
   function ground(x, z) {
-    const d = Math.hypot(x, z);
+    const d = hyp(x, z);
     const wx = x + (noise(x / 38, z / 38) - .5) * 26, wz = z + (noise(x / 38 + 40, z / 38) - .5) * 26;
     const gully = 1 - Math.abs(fbm(wx / 70 + 4, wz / 70) * 2 - 1);            // 浸食でできた稜線
     const fold = ridge(wx / 21, wz / 21) * .65 + ridge(wx / 9.5 + 7, wz / 9.5) * .35;  // 白い谷の、ひだ状の斜面
@@ -76,14 +77,14 @@ const Sim = (() => {
       const inner = out.length < 62, a = r() * 6.283, d = inner ? 24 + Math.sqrt(r()) * 185 : 215 + r() * 190;
       let x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (fbm(x / 60 + 50, z / 60) < .47) continue;                             // 群れて立つ
-      if (Math.hypot(x, z - 170) < 45) continue;                                // 自機の出発地点
+      if (hyp(x, z - 170) < 45) continue;                                // 自機の出発地点
       const site = inner && r() < .55, h = site ? 19 + r() * 11 : 11 + r() * r() * 19, rad = h * (site ? .23 + r() * .04 : .2 + r() * .09);
-      if (out.some(o => Math.hypot(o.x - x, o.z - z) < (o.r + rad) * 1.02)) continue;
+      if (out.some(o => hyp(o.x - x, o.z - z) < (o.r + rad) * 1.02)) continue;
       out.push({ kind: site || (!inner && r() < .5) ? 'rock' : 'cone', site, t0: 0, t1: site ? CUT : 1, x, z, r: rad, h, y: ground(x, z) - 1.2, seed: r() });
     }
     return out;
   })();
-  const innerStatics = statics.filter(s => Math.hypot(s.x, s.z) < 260);
+  const innerStatics = statics.filter(s => hyp(s.x, s.z) < 260);
 
   // 色ごとの役割。soft・gold・green は飛び出す前に触れると得。それ以外は、触れれば即墜落する岩
   const ROCKS = [['rock', .3], ['red', .13], ['blue', .12], ['purple', .12], ['green', .11], ['soft', .13], ['gold', .09]];
@@ -91,79 +92,106 @@ const Sim = (() => {
 
   const sites = statics.filter(s => s.site);
 
+  // ステージが進むほど、落とす気球も落下物も増え、ライバルは手ごわく、アイテムは少なくなる
+  function level(stage) {
+    const k = 1 - Math.exp(-(stage - 1) / 4), mix = (a, b) => a + (b - a) * k;
+    return { total: Math.min(200, 60 + (stage - 1) * 20), wait: mix(1.1, .45), stand: mix(1.1, .4), aim: mix(.3, .7), rush: mix(26, 12), rushN: Math.round(mix(5, 13)), items: Math.round(mix(14, 12)), hp: 2 + Math.floor(3 * k), cd: mix(2, 1.2), turn: mix(1.3, 2.3), speed: mix(44, 56), zone: mix(260, 200) };
+  }
+  // 景色と天候。ステージごとに順に回る。wind は流される速さ、bolt は落雷の間隔、rocks は出やすくなる奇岩
+  const WEATHER = [{ id: 'morning' }, { id: 'snow', rocks: { blue: .16 } }, { id: 'night', rocks: { gold: .06 } }, { id: 'sand', wind: 5, rocks: { purple: .08 } }, { id: 'sunset', rocks: { red: .12 } }, { id: 'rain', wind: 2, bolt: 5 }];
+
   // ---- 生成 ----
-  function create({ rng = Math.random, demo = false } = {}) {
-    const g = { rng, demo, time: 0, balloons: [], rocks: [], shots: [], items: [], itemT: 0, events: [], nextId: 1, rushT: C.RUSH - 4, zone: C.ARENA, over: false, won: false, rank: 0, score: 0, kills: 0 };
+  function create({ rng = Math.random, demo = false, stage = 1, score = 0, kills = 0, hp = C.PLAYER_HP } = {}) {
+    const lv = level(stage), g = { rng, demo, weather: WEATHER[(stage - 1) % WEATHER.length], boltT: 6, time: 0, balloons: [], rocks: [], shots: [], items: [], itemT: 0, events: [], nextId: 1, rushT: lv.rush - 4, zone: C.ARENA, over: false, won: false, stage, score, kills, lv, reserve: lv.total - C.FIELD };
     g.wait = sites.map(() => 0);                               // 発射台ごとの、次に生えるまでの秒数
     sites.forEach((_, i) => { const s = sprout(g, i); s.state = 'stand'; s.y = s.y1; s.stand = 3 + rng() * 22; }); g.events.length = 0;
-    for (let i = 0; i < C.COUNT; i++) {
-      const a = Math.PI / 2 + i / C.COUNT * Math.PI * 2, d = i ? 95 + rng() * 85 : 170;
+    for (let i = 0; i <= C.FIELD; i++) {
+      const a = Math.PI / 2 + i / (C.FIELD + 1) * Math.PI * 2, d = i ? 60 + rng() * 125 : 170;
       let x = Math.cos(a) * d, z = Math.sin(a) * d;
-      for (let k = 0; k < 30 && innerStatics.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 12); k++) { x *= .96; z *= .96; }
-      g.balloons.push({
-        id: g.nextId++, me: i === 0, x, z, y: i ? 24 + rng() * 34 : 36, vx: 0, vz: 0, vy: 0,
-        heading: i ? rng() * 6.283 : 0, bank: 0, hp: i ? C.RIVAL_HP : C.PLAYER_HP, alive: true, skin: i ? 1 + i % 7 : 0,
-        cd: 0, salvo: 0, triple: 0, rapid: 0, fire: 0, vacuum: 0, shield: 0, boost: 0, slow: 0, zoneT: 0, hurt: 0, input: { turn: 0, climb: 0 },
-        ai: { t: rng(), target: null, cruise: 24 + rng() * 30, skill: .55 + rng() * .45, wander: rng() * 6.283 },
-      });
+      for (let k = 0; k < 30 && innerStatics.some(s => hyp(s.x - x, s.z - z) < s.r + 12); k++) { x *= .96; z *= .96; }
+      join(g, x, i ? 24 + rng() * 34 : 36, z, i ? 9 : hp);
     }
     if (!demo) g.items.push({ id: g.nextId++, kind: 'rapid', x: 0, y: 36, z: 118, t: 0 });      // 出発してすぐ、正面でミサイルを拾える
     return g;
   }
+  function join(g, x, y, z, hp) {
+    const { rng } = g, i = g.balloons.length, b = {
+      id: g.nextId++, me: i === 0, x, z, y, vx: 0, vz: 0, vy: 0, age: 0,
+      heading: i ? rng() * 6.283 : 0, bank: 0, hp: i ? g.lv.hp : hp, alive: true, skin: i ? 1 + Math.floor(rng() * 7) : 0,
+      cd: 0, salvo: 0, triple: 0, rapid: 0, fire: 0, vacuum: 0, shield: 0, boost: 0, slow: 0, zoneT: 0, hurt: 0, ice: 0, near: null, nx: 0, nz: 0, input: { turn: 0, climb: 0 },
+      ai: { t: rng(), target: null, cruise: 24 + rng() * 30, skill: .55 + rng() * .45, wander: rng() * 6.283 },
+    };
+    g.balloons.push(b); return b;
+  }
+  // 1機落ちるたび、控えの1機が谷底から離陸してくる。多くは自機の進む先に現れる
+  function takeoff(g) {
+    const r = g.rng, p = me(g), front = r() < .7;
+    for (let i = 0; i < 12; i++) {
+      const a = front ? p.heading + (r() - .5) * 1.8 : r() * 6.283, d = front ? 75 + r() * 70 : Math.sqrt(r()) * g.zone * .85, x = front ? p.x + Math.sin(a) * d : Math.cos(a) * d, z = front ? p.z - Math.cos(a) * d : Math.sin(a) * d;
+      if (hyp(x, z) > g.zone * .88 || hyp(x - p.x, z - p.z) < 60 || innerStatics.some(s => hyp(s.x - x, s.z - z) < s.r + 9) || g.balloons.some(b => b.alive && hyp(b.x - x, b.z - z) < 12)) continue;
+      g.balloons = g.balloons.filter(b => b.me || b.alive); const b = join(g, x, ground(x, z) + C.FOOT + 2, z); b.age = -1.4; b.heading = Math.atan2(-x, z) + (r() - .5) * 2; g.reserve--; return;
+    }
+  }
   const me = g => g.balloons[0];
+  // 気球の近くにある動かない岩だけを覚えておき、毎回すべてを調べずに済ませる
+  function around(b) {
+    if (!b.near || hyp(b.x - b.nx, b.z - b.nz) > 12) { b.nx = b.x; b.nz = b.z; b.near = innerStatics.filter(s => hyp(s.x - b.x, s.z - b.z) < s.r + 62); }
+    return b.near;
+  }
   const emit = (g, type, d = {}) => g.events.push({ type, ...d });
   const alive = g => g.balloons.reduce((n, b) => n + b.alive, 0);
+  const left = g => g.reserve + g.balloons.reduce((n, b) => n + (b.alive && !b.me), 0);           // 残りのライバル（これから離陸する分も含む）
   const forward = b => [Math.sin(b.heading), -Math.cos(b.heading)];
 
   // 気球が岩に触れているか
   function touches(b, s, slack = 0) {
-    const t0 = s.t0 || 0, t1 = s.t1 || 1, d = Math.hypot(s.x - b.x, s.z - b.z), top = s.y + s.h * t1;
+    const t0 = s.t0 || 0, t1 = s.t1 || 1, d = hyp(s.x - b.x, s.z - b.z), top = s.y + s.h * t1;
     if (d > s.r + C.R + 2 + slack || b.y - C.FOOT > top || b.y + C.R + slack < s.y + s.h * t0) return false;
     for (let i = 0; i <= 14; i++) {
       const t = t0 + (t1 - t0) * i / 14, y = s.y + s.h * t, gap = Math.max(0, d - s.r * profile(s.kind, t));
-      if (Math.hypot(gap, y - b.y) < C.R - .5 + slack || Math.hypot(gap, y - b.y + 6.7) < 1 + slack) return true;
+      if (hyp(gap, y - b.y) < C.R - .5 + slack || hyp(gap, y - b.y + 6.7) < 1 + slack) return true;
     }
     return false;
   }
   function insideRock(p, s) {
-    const d = Math.hypot(s.x - p.x, s.z - p.z), t = (p.y - s.y) / s.h;
+    const d = hyp(s.x - p.x, s.z - p.z), t = (p.y - s.y) / s.h;
     return d < s.r * 1.05 && t >= (s.t0 || 0) && t <= (s.t1 || 1) && d < s.r * profile(s.kind, (p.y - s.y) / s.h) + .4;
   }
 
   // ミサイル: 取ってから数秒だけ、近い相手へ自動で次々に飛び出し、追いかける
-  const nearest = (g, b, p, range) => g.balloons.filter(o => o !== b && o.alive && Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z) < range).sort((m, n) => Math.hypot(m.x - p.x, m.y - p.y, m.z - p.z) - Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z));
+  const nearest = (g, b, p, range) => g.balloons.filter(o => o !== b && o.alive && hyp(o.x - p.x, o.y - p.y, o.z - p.z) < range).sort((m, n) => hyp(m.x - p.x, m.y - p.y, m.z - p.z) - hyp(n.x - p.x, n.y - p.y, n.z - p.z));
   function shoot(g, b) {
     const T = nearest(g, b, b, b.me ? C.SEEK : 80).slice(0, b.me ? 3 : 1); if (!T.length) { b.cd = .15; return; }
     for (const f of b.triple > 0 ? [-1, 0, 1] : [b.salvo % 2 ? .75 : -.75]) {
       const a = b.heading + f, v = 30; g.shots.push({ id: g.nextId++, by: b, target: T[b.salvo++ % T.length], x: b.x + Math.sin(a) * 3, y: b.y - 5, z: b.z - Math.cos(a) * 3, vx: Math.sin(a) * v + b.vx, vy: 13, vz: -Math.cos(a) * v + b.vz, t: 0, life: b.me ? C.MISSILE_LIFE : 2.4 });
     }
-    b.cd = b.me ? (b.rapid > 0 ? (b.triple > 0 ? .4 : .27) : .85) : 1.5;
+    b.cd = b.me ? (b.rapid > 0 ? (b.triple > 0 ? .4 : .27) : .85) : g.lv.cd;
     emit(g, 'shot', { me: b.me, x: b.x, y: b.y, z: b.z });
   }
   function steer(g, s, dt) {
     s.t += dt; if (!s.target.alive) s.target = nearest(g, s.by, s, 90)[0] || s.target;
-    const sp0 = Math.hypot(s.vx, s.vy, s.vz) || 1, sp = Math.min(s.by.me ? C.MISSILE : 50, sp0 + 85 * dt); let x = s.vx / sp0, y = s.vy / sp0, z = s.vz / sp0;
-    if (s.target.alive) { const o = s.target, dx = o.x - s.x, dy = o.y - 1 - s.y, dz = o.z - s.z, d = Math.hypot(dx, dy, dz) || 1, k = (s.by.me ? 3.5 + s.t * 9 : 1.7) * dt; x += dx / d * k; y += dy / d * k; z += dz / d * k; }   // ライバルのミサイルは曲がりが甘く、よけられる
+    const sp0 = hyp(s.vx, s.vy, s.vz) || 1, sp = Math.min(s.by.me ? C.MISSILE : g.lv.speed, sp0 + 85 * dt); let x = s.vx / sp0, y = s.vy / sp0, z = s.vz / sp0;
+    if (s.target.alive) { const o = s.target, dx = o.x - s.x, dy = o.y - 1 - s.y, dz = o.z - s.z, d = hyp(dx, dy, dz) || 1, k = (s.by.me ? 3.5 + s.t * 9 : g.lv.turn) * dt; x += dx / d * k; y += dy / d * k; z += dz / d * k; }   // ライバルのミサイルは曲がりが甘く、よけられる
     if (s.y < ground(s.x, s.z) + 5) y += 5 * dt;
-    const n = Math.hypot(x, y, z) || 1; s.vx = x / n * sp; s.vy = y / n * sp; s.vz = z / n * sp;
+    const n = hyp(x, y, z) || 1; s.vx = x / n * sp; s.vy = y / n * sp; s.vz = z / n * sp;
   }
 
   function kill(g, b, why, by) {
     if (!b.alive || g.over) return;
-    const rank = alive(g);
     b.alive = false; b.hp = 0;
     const mine = !!(by && by.me && !b.me);
     if (mine) { g.kills++; g.score += C.PTS.kill; }
     emit(g, 'down', { b, why, mine, x: b.x, y: b.y, z: b.z });
-    if (b.me && !g.demo) { g.over = true; g.rank = rank; g.why = why; emit(g, 'over'); }
-    else if (alive(g) <= 1) {
-      g.over = true; g.rank = 1; g.won = me(g).alive;
-      if (g.won) { g.score += C.PTS.win; emit(g, 'win'); }
+    if (b.me && !g.demo) { g.over = true; g.why = why; emit(g, 'over'); }
+    else if (left(g) === 0) {
+      g.over = true; g.won = me(g).alive;
+      if (g.won) { g.score += C.PTS.win * g.stage; emit(g, 'win'); }
     }
   }
   function hurt(g, b, why, by, dmg = 1) {
     if (!b.alive || g.over) return;
     if (b.shield > 0) { emit(g, 'guard', { x: b.x, y: b.y, z: b.z }); return; }
+    if (by && !by.me && !b.me) { if (b.hurt > 0) return; dmg *= .2; }   // ライバルどうしの落とし合いは控えめ
     b.hp -= dmg; b.hurt = .5;
     emit(g, 'hit', { b, why, x: b.x, y: b.y, z: b.z, mine: !!(by && by.me) });
     if (b.hp <= 0) kill(g, b, why, by);
@@ -172,10 +200,10 @@ const Sim = (() => {
   // ---- ライバルの操縦 ----
   // ふだんは撃たず、体当たりもしない。アイテムを拾いに行き、ミサイルを取ったときだけ撃つ
   // o から見て b が前にいるか。ライバルが自機の後ろからぶつかってくることはない
-  const ahead = (o, b) => { const [fx, fz] = forward(o), dx = b.x - o.x, dz = b.z - o.z; return dx * fx + dz * fz > .4 * Math.hypot(dx, dz); };
+  const ahead = (o, b) => { const [fx, fz] = forward(o), dx = b.x - o.x, dz = b.z - o.z; return dx * fx + dz * fz > .4 * hyp(dx, dz); };
   function burn(g, a, b) {
     if (!(a.fire > 0) || !b.alive || g.over) return;
-    if (!b.me) return kill(g, b, 'shot', a);
+    if (!b.me) return a.me ? kill(g, b, 'shot', a) : hurt(g, b, 'shot', a);
     if (ahead(b, a)) { a.fire = 0; hurt(g, b, 'shot', a, 2); }
   }
   function think(g, b, dt) {
@@ -184,19 +212,19 @@ const Sim = (() => {
     if (a.t <= 0) {
       a.t = .35 + g.rng() * .4; a.target = null; a.goal = null;
       let bd = armed ? 130 : 0;
-      if (armed) for (const o of g.balloons) if (o !== b && o.alive && !(b.fire > 0 && o.me && !ahead(o, b))) { const d = Math.hypot(o.x - b.x, o.z - b.z); if (d < bd) { bd = d; a.target = o; } }
-      if (!a.target) { bd = 60; for (const it of g.items) { const d = Math.hypot(it.x - b.x, it.z - b.z); if (d < bd && Math.abs(wrap(Math.atan2(it.x - b.x, -(it.z - b.z)) - b.heading)) < 1.3) { bd = d; a.goal = it; } } }
+      if (armed) for (const o of g.balloons) if (o !== b && o.alive && !(b.fire > 0 && o.me && !ahead(o, b))) { const d = hyp(o.x - b.x, o.z - b.z); if (d < bd) { bd = d; a.target = o; } }
+      if (!a.target) { bd = 60; for (const it of g.items) { const d = hyp(it.x - b.x, it.z - b.z); if (d < bd && Math.abs(wrap(Math.atan2(it.x - b.x, -(it.z - b.z)) - b.heading)) < 1.3) { bd = d; a.goal = it; } } }
       a.wander += (g.rng() - .5) * 1.2;
       if (g.rng() < .12) a.cruise = 22 + g.rng() * 34;
     }
     let want = a.wander, wy = a.cruise;
     const t = a.target, p = me(g);
     if (t && t.alive) {
-      want = Math.atan2(t.x - b.x, -(t.z - b.z)); if (!(b.fire > 0) && Math.hypot(t.x - b.x, t.z - b.z) < 26) want += 1.5;
+      want = Math.atan2(t.x - b.x, -(t.z - b.z)); if (!(b.fire > 0) && hyp(t.x - b.x, t.z - b.z) < 26) want += 1.5;
       wy = clamp(t.y, 20, 62);
     } else if (a.goal && !a.goal.dead) { want = Math.atan2(a.goal.x - b.x, -(a.goal.z - b.z)); wy = a.goal.y + 1.5; }
-    if (!b.me && p.alive && !(p.fire > 0) && !(b.fire > 0 && ahead(p, b)) && Math.hypot(p.x - b.x, p.z - b.z) < 24) want = Math.atan2(b.x - p.x, -(b.z - p.z));   // 自機には寄らない
-    if (Math.hypot(b.x, b.z) > g.zone - 18) want = Math.atan2(-b.x, b.z);
+    if (!b.me && p.alive && !(p.fire > 0) && !(b.fire > 0 && ahead(p, b)) && hyp(p.x - b.x, p.z - b.z) < 24) want = Math.atan2(b.x - p.x, -(b.z - p.z));   // 自機には寄らない
+    if (hyp(b.x, b.z) > g.zone - 18) want = Math.atan2(-b.x, b.z);
     let turn = clamp(wrap(want - b.heading) * 2, -1, 1);
     const [fx, fz] = forward(b);
     let near = 12 + 26 * a.skill, dodge = 0;
@@ -206,7 +234,7 @@ const Sim = (() => {
       if (along < -2 || along > near || Math.abs(side) > r + 7.5) return;
       near = along; dodge = side > 0 ? -1 : 1;
     };
-    for (const s of innerStatics) look(s.x, s.z, s.r, s.y, s.y + s.h * s.t1);
+    for (const s of around(b)) look(s.x, s.z, s.r, s.y, s.y + s.h * s.t1);
     for (const s of g.rocks) {
       if (s.state === 'fly') { if (s.v < 4) look(s.tx, s.tz, s.r + 1, s.ty, 99); }
       else if (hard(s)) look(s.x, s.z, s.r, s.y + s.h * s.t0, s.y + s.h);
@@ -225,7 +253,7 @@ const Sim = (() => {
     const sp = C.SPEED * (b.slow > 0 ? .35 : b.boost > 0 ? 1.8 : b.fire > 0 ? 1.4 : 1), st = b.bank * C.STRAFE * (b.slow > 0 ? .5 : b.boost > 0 ? 1.3 : 1);
     b.vx += (fx * sp - fz * st - b.vx) * k; b.vz += (fz * sp + fx * st - b.vz) * k;
     b.vy += (inp.climb * C.CLIMB - b.vy) * Math.min(1, 4.5 * dt);
-    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    b.age += dt; b.x += (b.vx + (g.wx || 0)) * dt; b.y += b.vy * dt; b.z += (b.vz + (g.wz || 0)) * dt;
     const lo = ground(b.x, b.z) + C.FOOT + 2;                  // 地面はふわりと受け止める
     if (b.y < lo) { b.y += (lo - b.y) * Math.min(1, 10 * dt); b.vy = Math.max(b.vy, 0); }
     if (b.y > C.CEIL) { b.y = C.CEIL; b.vy = Math.min(b.vy, 0); }
@@ -234,22 +262,22 @@ const Sim = (() => {
   // ---- 奇岩: 根元のてっぺんに生える → ゴロゴロ揺れる → 発射 → どこかに落ちる → また生える ----
   // 位置は岩全体の根元 y と高さ h で持ち、t0〜t1 の範囲だけが実体
   function sprout(g, i) {
-    const o = sites[i]; let roll = g.rng(); const kind = (ROCKS.find(k => (roll -= k[1]) < 0) || ROCKS[0])[0], gy = o.y + o.h * CUT;
-    const s = { id: g.nextId++, site: i, kind, x: o.x, z: o.z, gy, state: 'grow', t: 0, v: 0, stand: 3 + g.rng() * 6, seed: o.seed };
+    const o = sites[i], more = g.weather.rocks || {}, odds = ROCKS.map(k => k[1] + (more[k[0]] || 0)); let roll = g.rng() * odds.reduce((a, b) => a + b); const kind = (ROCKS.find((k, n) => (roll -= odds[n]) < 0) || ROCKS[0])[0], gy = o.y + o.h * CUT;
+    const s = { id: g.nextId++, site: i, kind, x: o.x, z: o.z, gy, state: 'grow', t: 0, v: 0, stand: (3 + g.rng() * 6) * g.lv.stand, seed: o.seed };
     if (kind === 'soft') Object.assign(s, { r: o.r * .86, h: o.r * 1.9, t0: 0, t1: 1, y1: gy - .8 });
     else Object.assign(s, { r: o.r, h: o.h, t0: CUT, t1: 1, y1: o.y });
     s.y = s.y1 - s.h * (1 - s.t0); g.rocks.push(s); emit(g, 'grow', { s, x: s.x, y: gy, z: s.z }); return s;
   }
   // 落下地点を決め、そこへ届く初速を与える
   function aim(g, s) {
-    const r = g.rng, y0 = s.y + s.h * s.t0, L = g.balloons.filter(b => b.alive), p = r() < .45 && me(g).alive ? me(g) : L[Math.floor(r() * L.length)];
+    const r = g.rng, y0 = s.y + s.h * s.t0, L = g.balloons.filter(b => b.alive), p = r() < g.lv.aim && me(g).alive ? me(g) : L[Math.floor(r() * L.length)];
     for (let i = 0; i < 16; i++) {
       let x, z;
       if (p && i < 8 && r() < .7) {                            // だれかの数秒先に落ちる
         const [fx, fz] = forward(p), a = 45 + r() * 40, k = (r() - .5) * 36; x = p.x + fx * a - fz * k; z = p.z + fz * a + fx * k;
       } else { const a = r() * 6.283, d = 30 + r() * 80; x = s.x + Math.cos(a) * d; z = s.z + Math.sin(a) * d; }
-      const d = Math.hypot(x - s.x, z - s.z);
-      if (i < 15 && (d > 150 || d < 24 || Math.hypot(x, z) > g.zone || innerStatics.some(o => Math.hypot(o.x - x, o.z - z) < o.r + s.r))) continue;
+      const d = hyp(x - s.x, z - s.z);
+      if (i < 15 && (d > 150 || d < 24 || hyp(x, z) > g.zone || innerStatics.some(o => hyp(o.x - x, o.z - z) < o.r + s.r))) continue;
       if (d > 150) { x = s.x + (x - s.x) / d * 60; z = s.z + (z - s.z) / d * 60; }
       const drop = y0 - ground(x, z), T = (C.LAUNCH + Math.sqrt(C.LAUNCH ** 2 + 2 * C.GRAV * drop)) / C.GRAV;
       Object.assign(s, { v: C.LAUNCH, vx: (x - s.x) / T, vz: (z - s.z) / T, tx: x, tz: z, ty: ground(x, z), T }); return;
@@ -271,7 +299,7 @@ const Sim = (() => {
   // 着地。赤は爆発、青は周りを凍らせる
   function impact(g, s) {
     const y = ground(s.x, s.z); s.dead = true; emit(g, 'crash', { s, x: s.x, y, z: s.z });
-    const hit = R => g.balloons.filter(b => b.alive && Math.hypot(b.x - s.x, b.y - y - 8, b.z - s.z) < R);
+    const hit = R => g.balloons.filter(b => b.alive && hyp(b.x - s.x, b.y - y - 8, b.z - s.z) < R);
     if (s.kind === 'red') hit(C.RED_R).forEach(b => hurt(g, b, 'rock'));
     if (s.kind === 'blue') hit(C.BLUE_R).forEach(b => chill(b));
   }
@@ -294,7 +322,7 @@ const Sim = (() => {
       const land = s.v < 0 && s.y + s.h * s.t0 <= ground(s.x, s.z), p = me(g);
       if (land) impact(g, s);
       if (p.alive && !g.over && s.v < 0) {                      // ぎりぎりでよけたらボーナス
-        const top = s.y + s.h * s.t1; if (!s.near && s.y + s.h * s.t0 < p.y + C.R && top > p.y - C.FOOT && Math.hypot(s.x - p.x, s.z - p.z) < s.r + C.R + 9) s.near = 1;
+        const top = s.y + s.h * s.t1; if (!s.near && s.y + s.h * s.t0 < p.y + C.R && top > p.y - C.FOOT && hyp(s.x - p.x, s.z - p.z) < s.r + C.R + 9) s.near = 1;
         if (s.near === 1 && (land || top < p.y - C.FOOT)) { s.near = 2; g.score += C.PTS.near; emit(g, 'near', { x: s.x, y: p.y, z: s.z }); }
       }
     }
@@ -307,8 +335,8 @@ const Sim = (() => {
       let x, z;
       if (r() < .5) { const a = p.heading + (r() - .5) * 1.6, d = 55 + r() * 70; x = p.x + Math.sin(a) * d; z = p.z - Math.cos(a) * d; }
       else { const a = r() * 6.283, d = Math.sqrt(r()) * g.zone * .9; x = Math.cos(a) * d; z = Math.sin(a) * d; }
-      if (Math.hypot(x, z) > g.zone * .92 || innerStatics.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 7)) continue;
-      if (g.items.some(o => Math.hypot(o.x - x, o.z - z) < 24)) continue;
+      if (hyp(x, z) > g.zone * .92 || innerStatics.some(s => hyp(s.x - x, s.z - z) < s.r + 7)) continue;
+      if (g.items.some(o => hyp(o.x - x, o.z - z) < 24)) continue;
       g.items.push({ id: g.nextId++, kind: ITEM_POOL[Math.floor(r() * ITEM_POOL.length)], x, z, y: ground(x, z) + 16 + r() * 28, t: 0 });
       return;
     }
@@ -319,17 +347,17 @@ const Sim = (() => {
     if (it.kind === 'rapid') { b.rapid = C.RAPID; b.cd = 0; }
     if (it.kind === 'shield') b.shield = C.SHIELD;
     if (it.kind === 'boost') b.boost = C.BOOST;
-    if (it.kind === 'freeze') for (const o of g.balloons) if (o !== b && o.alive && !(o.me && Math.hypot(o.x - b.x, o.z - b.z) > 70)) chill(o);
+    if (it.kind === 'freeze') for (const o of g.balloons) if (o !== b && o.alive && !(o.me && hyp(o.x - b.x, o.z - b.z) > 70)) chill(o);
     if (it.kind === 'fire') b.fire = C.FIRE;
     if (it.kind === 'vacuum') {                                 // まわりにも吸い込む物をばらまく
       b.vacuum = C.VACUUM;
       for (let i = 0; i < 6; i++) { const a = b.heading + (g.rng() - .5) * 4, d = 34 + g.rng() * 34, x = b.x + Math.sin(a) * d, z = b.z - Math.cos(a) * d; g.items.push({ id: g.nextId++, kind: i % 3 ? 'coin' : ['rapid', 'fire', 'thunder', 'shield', 'blast'][Math.floor(g.rng() * 5)], x, z, y: Math.max(ground(x, z) + 12, b.y + (g.rng() - .5) * 24), t: 0 }); }
     }
     emit(g, 'item', { kind: it.kind, b, me: b.me, x: it.x, y: it.y, z: it.z });
-    if (it.kind === 'thunder') for (const o of nearest(g, b, b, 130).filter(o => !o.me).slice(0, 3)) { emit(g, 'bolt', { x: o.x, y: o.y, z: o.z }); hurt(g, o, 'shot', b, 3); if (g.over) return; }
+    if (it.kind === 'thunder') for (const o of nearest(g, b, b, 130).filter(o => !o.me).slice(0, 3)) { emit(g, 'bolt', { x: o.x, y: o.y, z: o.z }); hurt(g, o, 'shot', b, 9); if (g.over) return; }
     if (it.kind === 'blast') {
-      for (const s of g.rocks) if ((hard(s) || s.state === 'fly') && Math.hypot(s.x - b.x, s.z - b.z) < C.BLAST_R) smash(g, s);
-      for (const o of g.balloons) if (o !== b && o.alive && Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z) < C.BLAST_R * .55) hurt(g, o, 'shot', b, 2);
+      for (const s of g.rocks) if ((hard(s) || s.state === 'fly') && hyp(s.x - b.x, s.z - b.z) < C.BLAST_R) smash(g, s);
+      for (const o of g.balloons) if (o !== b && o.alive && hyp(o.x - b.x, o.y - b.y, o.z - b.z) < C.BLAST_R * .55) hurt(g, o, 'shot', b, 2);
     }
   }
   function smash(g, s) { s.dead = true; emit(g, 'smash', { s, x: s.x, y: Math.max(s.gy, s.y + s.h * ((s.t0 || 0) + (s.t1 || 1)) / 2), z: s.z }); }
@@ -338,28 +366,35 @@ const Sim = (() => {
     g.time += dt;
     for (const s of [...g.rocks]) moveRock(g, s, dt);
     g.rocks = g.rocks.filter(s => !s.dead);
-    if (g.over) { if (!g.won) for (const b of g.balloons) if (b.alive && !(b.ice > 0)) { b.x += b.vx * dt; b.z += b.vz * dt; } return; }   // 自機の墜落中も、まわりは飛び続ける
+    if (g.over) { if (g.won) { const b = me(g); b.input = { turn: 0, climb: .7 }; b.slow = 0; fly(g, b, dt); } else for (const b of g.balloons) if (b.alive && !(b.ice > 0)) { b.x += b.vx * dt; b.z += b.vz * dt; } return; }   // 自機の墜落中も、まわりは飛び続ける
 
-    g.zone = C.ARENA - (C.ARENA - C.ZONE_MIN) * clamp((g.time - C.ZONE_WAIT) / C.ZONE_TIME, 0, 1);
+    if (g.reserve > 0 && g.balloons.length - 1 - g.balloons.filter(b => !b.alive).length < C.FIELD && (g.joinT = (g.joinT || 0) - dt) <= 0) { g.joinT = .25; takeoff(g); }
+    // 砂嵐は、残りの気球が減るか時間がたつと迫ってくる。最後の数機を探し回らずに済む
+    const close = Math.max(clamp((g.time - C.ZONE_WAIT) / g.lv.zone, 0, 1), clamp(1 - left(g) / C.FIELD, 0, 1) * .8), z1 = C.ARENA - (C.ARENA - C.ZONE_MIN) * close; g.zone += clamp(z1 - g.zone, -5 * dt, 0);
+    const W = g.weather; if (W.wind) { g.wx = Math.cos(g.time * .07 + 1) * W.wind; g.wz = Math.sin(g.time * .07 + 1) * W.wind; }
+    if (W.bolt && (g.boltT -= dt) <= 0) {                       // 雷雨: 立っている奇岩に雷が落ち、すぐに転がり出す
+      g.boltT = W.bolt * (.7 + g.rng() * .6); const L = g.rocks.filter(s => s.state === 'stand' && hyp(s.x - me(g).x, s.z - me(g).z) < 140), s = L[Math.floor(g.rng() * L.length)];
+      if (s) { s.stand = s.t; emit(g, 'bolt', { x: s.x, y: s.y + s.h, z: s.z }); }
+    }
     const busy = new Set(g.rocks.filter(s => s.state !== 'fly' && s.state !== 'float').map(s => s.site));
     for (let i = 0; i < sites.length; i++) {
       if (busy.has(i)) { g.wait[i] = 0; continue; }
-      if (!g.wait[i]) g.wait[i] = Math.max(1.5, 5 - g.time * .03) * (.6 + g.rng() * .8);
-      if ((g.wait[i] -= dt) <= 0) { g.wait[i] = 0; if (Math.hypot(sites[i].x, sites[i].z) < g.zone + 45) sprout(g, i); }
+      if (!g.wait[i]) g.wait[i] = Math.max(1.5, 5 - g.time * .03) * (.6 + g.rng() * .8) * g.lv.wait * (.55 + .45 * left(g) / g.lv.total);     // 残りが減るほど激しくなる
+      if ((g.wait[i] -= dt) <= 0) { g.wait[i] = 0; if (hyp(sites[i].x, sites[i].z) < g.zone + 45) sprout(g, i); }
     }
 
-    if (g.items.filter(i => i.kind !== 'coin').length < C.ITEMS && (g.itemT -= dt) <= 0) { dropItem(g); g.itemT = g.time < 2 ? 0 : .7; }
+    if (g.items.filter(i => i.kind !== 'coin').length < g.lv.items && (g.itemT -= dt) <= 0) { dropItem(g); g.itemT = g.time < 2 ? 0 : .7; }
     if ((g.rushT -= dt) <= 0) {                                 // ときどき、近くの奇岩がいっせいにゴロゴロして次々降ってくる
-      g.rushT = C.RUSH; const p = me(g), L = g.rocks.filter(s => s.state === 'stand' && s.kind !== 'gold').sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 8);
+      g.rushT = g.lv.rush; const p = me(g), L = g.rocks.filter(s => s.state === 'stand' && s.kind !== 'gold').sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z)).slice(0, g.lv.rushN);
       L.forEach((s, i) => { s.stand = s.t + i * .3; }); if (L.length) emit(g, 'rush');
     }
     for (const it of g.items) {
       it.t += dt;
-      const v = g.balloons.find(b => b.alive && b.vacuum > 0 && Math.hypot(it.x - b.x, it.y - b.y, it.z - b.z) < C.SUCK);
-      if (v) { const dx = v.x - it.x, dy = v.y - 4 - it.y, dz = v.z - it.z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, (28 + 900 / (d + 6)) * dt / d); it.x += dx * k - dz * k * .45; it.y += dy * k; it.z += dz * k + dx * k * .45; it.suck = true; } else it.suck = false;
-      const p = it.t > .4 && g.balloons.find(b => b.alive && Math.hypot(it.x - b.x, it.z - b.z) < (b.me ? 6.5 : 5) && it.y - b.y < 7.5 && b.y - it.y < 11);
+      const v = g.balloons.find(b => b.alive && b.vacuum > 0 && hyp(it.x - b.x, it.y - b.y, it.z - b.z) < C.SUCK);
+      if (v) { const dx = v.x - it.x, dy = v.y - 4 - it.y, dz = v.z - it.z, d = hyp(dx, dy, dz) || 1, k = Math.min(1, (28 + 900 / (d + 6)) * dt / d); it.x += dx * k - dz * k * .45; it.y += dy * k; it.z += dz * k + dx * k * .45; it.suck = true; } else it.suck = false;
+      const p = it.t > .4 && g.balloons.find(b => b.alive && hyp(it.x - b.x, it.z - b.z) < (b.me ? 6.5 : 5) && it.y - b.y < 7.5 && b.y - it.y < 11);
       if (p) { it.dead = true; useItem(g, p, it); if (g.over) return; }
-      else if (it.t > 28 || Math.hypot(it.x, it.z) > g.zone) it.dead = true;
+      else if (it.t > 28 || hyp(it.x, it.z) > g.zone) it.dead = true;
     }
     g.items = g.items.filter(i => !i.dead);
 
@@ -372,15 +407,15 @@ const Sim = (() => {
       fly(g, b, dt);
       if ((b.rapid > 0 || b.triple > 0) && b.cd <= 0) shoot(g, b);
 
-      if (Math.hypot(b.x, b.z) > g.zone) {
+      if (hyp(b.x, b.z) > g.zone) {
         if ((b.zoneT += dt) >= C.ZONE_TICK) { b.zoneT = 0; hurt(g, b, 'storm'); }
       } else b.zoneT = Math.max(0, b.zoneT - dt);
 
       // 立っている岩: お守りの間は弾かれるだけ、それ以外は即墜落
-      const wall = b.alive && innerStatics.find(s => touches(b, s));
+      const wall = b.alive && around(b).find(s => touches(b, s));
       if (wall) {
         if (b.shield > 0) {
-          const d = Math.hypot(b.x - wall.x, b.z - wall.z) || 1;
+          const d = hyp(b.x - wall.x, b.z - wall.z) || 1;
           b.x += (b.x - wall.x) / d * 30 * dt; b.z += (b.z - wall.z) / d * 30 * dt; b.y += 24 * dt; b.shield = Math.max(b.shield, .3);
         } else kill(g, b, 'rock');
       }
@@ -389,7 +424,7 @@ const Sim = (() => {
         if (hard(s) || s.state === 'fly') { if (touches(b, s)) b.shield > 0 ? smash(g, s) : kill(g, b, 'rock'); }
         else if (touches(b, s, 1.6)) {
           s.dead = true;
-          const full = b.me ? C.PLAYER_HP : C.RIVAL_HP;
+          const full = b.me ? C.PLAYER_HP : g.lv.hp;
           if (s.kind === 'gold') { b.triple = C.TRIPLE; b.cd = 0; } else b.hp = s.kind === 'green' ? full : Math.min(b.hp + 1, full);
           if (b.me) g.score += C.PTS[s.kind];
           emit(g, 'take', { s, me: b.me, kind: s.kind, x: s.x, y: Math.max(s.gy, s.y + s.h * .6), z: s.z });
@@ -402,7 +437,7 @@ const Sim = (() => {
     const L = g.balloons;
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j]; if (!a.alive || !b.alive) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1, o = C.R * 2 - d;
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = hyp(dx, dy, dz) || 1, o = C.R * 2 - d;
       if (d < C.R * 2 + (a.me && a.fire > 0 ? 4 : 1)) { burn(g, a, b); burn(g, b, a); if (g.over) return; if (!a.alive || !b.alive) continue; }
       if (o <= 0) continue;
       const k = o / d * (a.me ? 1 : .5), v = 9 / d;               // 自機は必ず a 側（先頭）にいる
@@ -414,7 +449,7 @@ const Sim = (() => {
       s.life -= dt; steer(g, s, dt);
       for (let i = 0; i < 2 && s.life > 0; i++) {
         s.x += s.vx * dt / 2; s.y += s.vy * dt / 2; s.z += s.vz * dt / 2;
-        const t = L.find(b => b.alive && b !== s.by && (Math.hypot(b.x - s.x, b.y - s.y, b.z - s.z) < C.R + .4 || Math.hypot(b.x - s.x, b.y - 6.7 - s.y, b.z - s.z) < 1.6));
+        const t = L.find(b => b.alive && b !== s.by && (hyp(b.x - s.x, b.y - s.y, b.z - s.z) < C.R + .4 || hyp(b.x - s.x, b.y - 6.7 - s.y, b.z - s.z) < 1.6));
         if (t) { s.life = 0; hurt(g, t, 'shot', s.by, s.by.me ? 2 : 1); }
         const rock = !t && g.rocks.find(r => !r.dead && insideRock(s, r));
         if (rock && hard(rock)) { s.life = 0; smash(g, rock); }        // 奇岩に当たれば砕く
@@ -425,6 +460,6 @@ const Sim = (() => {
     g.shots = g.shots.filter(s => s.life > 0);
   }
 
-  return { C, CUT, ITEM_KINDS, ROCKS, hard, clamp, smooth, wrap, seeded, noise, fbm, ground, profile, statics, sites, create, me, alive, forward, touches, sprout, step };
+  return { C, CUT, ITEM_KINDS, ROCKS, level, WEATHER, left, hard, clamp, smooth, wrap, seeded, noise, fbm, ground, profile, statics, sites, create, me, alive, forward, touches, sprout, step };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
