@@ -1,6 +1,6 @@
 {
   "name": "cappa",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "カッパドキア 気球パニック 3D ゲーム（Web / Android）",
   "scripts": {
