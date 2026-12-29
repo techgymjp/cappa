@@ -2,7 +2,7 @@ T: Ballonpanik in Kappadokien 3D
 S: Heißluftballon-Action: Felsen ausweichen, Items schnappen, alle Rivalen besiegen
 N: Ballonpanik
 C: Raketenhagel! Räum den Himmel leer!|Saug alle Gegenstände ein!|Ein Blitz trifft drei auf einmal!|Felsen fliegen und stürzen herab!|Neue Landschaft, neues Wetter je Level
-R: Erste Version. Brenner an und ab in den Himmel über Kappadokien!
+R: Geteilte Ergebnisse enthalten jetzt einen Link, über den Freunde sofort im Browser spielen können.
 Die Felsen rumpeln, schießen in den Himmel und krachen rund um deinen Heißluftballon wieder herunter!
 
 Ballonpanik in Kappadokien ist ein 3D-Actionspiel zum Fliegen über den Tälern Kappadokiens in der Türkei. Steuere deinen Ballon, weiche fallenden Felsen aus und hol mit verrückten Gegenständen alle Rivalen vom Himmel. Es ist schnell gelernt, eine Runde dauert nur Minuten und sorgt für ständige Kettenreaktionen.

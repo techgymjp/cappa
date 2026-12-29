@@ -2,7 +2,7 @@ T: Kapadokya’da Balon Paniği 3D
 S: Sıcak hava balonu oyunu: uçan kayalardan kaç, eşyaları topla, rakipleri düşür!
 N: Balon Paniği
 C: Füze yağmuruyla gökyüzünü temizle!|Bütün eşyaları içine çek!|Yıldırım üçünü birden düşürür!|Kayalar uçuyor ve yağıyor!|Her bölümde yeni manzara ve hava
-R: İlk sürüm. Ateşi yak ve Kapadokya semalarına havalan!
+R: Paylaştığın skorlarda artık arkadaşlarının tarayıcıda hemen oynayabileceği bir bağlantı var.
 Kayalar gümbürdüyor, gökyüzüne fırlıyor ve sıcak hava balonunun çevresine yağıyor!
 
 Kapadokya’da Balon Paniği, peribacalarının üzerinde geçen 3D bir uçuş ve aksiyon oyunu. Balonunu yönet, düşen kayalardan kaç ve birbirinden şaşırtıcı eşyalarla bütün rakip balonları düşür. Öğrenmesi kolay, bir turu birkaç dakika süren, gökyüzünde patlamaların hiç bitmediği bir oyun.

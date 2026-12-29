@@ -2,7 +2,7 @@ T: Cappadoce : Panique en ballon
 S: Jeu de montgolfière : évitez les rochers et abattez tous vos rivaux en vol !
 N: Panique en ballon
 C: Rafale de missiles, videz le ciel !|Aspirez tous les objets !|La foudre en frappe trois d’un coup !|Les rochers volent et retombent !|Décor et météo changent à chaque niveau
-R: Première version. Allumez le brûleur et décollez au-dessus de la Cappadoce !
+R: Vos scores partagés contiennent désormais un lien pour que vos amis jouent aussitôt dans leur navigateur.
 Les rochers grondent, s’envolent et retombent tout autour de votre montgolfière !
 
 Cappadoce : Panique en ballon est un jeu d’action et de vol en 3D qui se déroule dans les vallées de Cappadoce, en Turquie. Pilotez votre ballon, évitez les chutes de rochers et servez-vous d’objets surprenants pour abattre tous vos rivaux. Le jeu se comprend tout de suite, se joue en quelques minutes et multiplie les réactions en chaîne.

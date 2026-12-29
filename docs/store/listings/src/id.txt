@@ -2,7 +2,7 @@ T: Panik Balon Udara Kapadokia 3D
 S: Game balon udara: hindari batu terbang, ambil item, jatuhkan semua lawan!
 N: Panik Balon
 C: Rentetan rudal, bersihkan langit!|Sedot semua item!|Petir menjatuhkan tiga sekaligus!|Batu terbang lalu berjatuhan!|Pemandangan dan cuaca baru tiap level
-R: Rilis pertama. Nyalakan api dan terbanglah di atas Kapadokia!
+R: Skor yang dibagikan kini berisi tautan agar teman bisa langsung bermain di browser.
 Batu-batu bergemuruh, melesat ke langit, lalu berjatuhan di sekitar balon udaramu!
 
 Panik Balon Udara Kapadokia adalah game aksi terbang 3D yang berlatar lembah Kapadokia di Turki. Kemudikan balon udaramu, hindari batu yang jatuh, dan pakai berbagai item unik untuk menjatuhkan semua balon lawan. Mudah dipelajari, cepat dimainkan, dan penuh ledakan beruntun.

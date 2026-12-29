@@ -2,7 +2,7 @@ T: Cappadocia Balloon Panic 3D
 S: Hot air balloon action: dodge flying rocks, grab wild items, down every rival!
 N: Balloon Panic
 C: Missile barrage! Clear the sky!|Vacuum up every item!|Lightning strikes three at once!|Flying rocks come crashing down!|New scenery and weather every stage
-R: First release. Fire up the burner and take off over Cappadocia!
+R: Shared scores now include a link so friends can play right away in their browser.
 The rocks rumble, launch into the sky and come crashing down around your hot air balloon!
 
 Cappadocia Balloon Panic is a 3D flying action game set over the valleys of Cappadocia, Turkey. Steer your balloon, dodge falling rocks and use surprising items to knock every rival balloon out of the sky. It is easy to pick up, quick to play and full of chain reactions.

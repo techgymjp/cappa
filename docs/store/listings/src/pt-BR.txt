@@ -2,7 +2,7 @@ T: Capadócia: Pânico de Balão 3D
 S: Jogo de balão de ar quente: desvie das rochas, use itens e derrube os rivais!
 N: Pânico de Balão
 C: Chuva de mísseis! Limpe o céu!|Aspire todos os itens!|O raio derruba três de uma vez!|As rochas voam e despencam!|Cenário e clima novos a cada fase
-R: Primeira versão. Acenda o maçarico e decole sobre a Capadócia!
+R: Ao compartilhar a pontuação, agora vai junto um link para os amigos jogarem na hora pelo navegador.
 As rochas tremem, disparam para o céu e despencam em volta do seu balão de ar quente!
 
 Capadócia: Pânico de Balão é um jogo de ação e voo em 3D que se passa nos vales da Capadócia, na Turquia. Pilote o seu balão, desvie das rochas que caem e use itens surpreendentes para derrubar todos os balões rivais. É fácil de aprender, rápido de jogar e cheio de reações em cadeia.

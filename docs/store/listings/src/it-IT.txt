@@ -2,7 +2,7 @@ T: Cappadocia: Panico in Pallone
 S: Gioco di mongolfiere: schiva le rocce, usa gli oggetti e abbatti tutti i rivali!
 N: Panico in Pallone
 C: Raffica di missili! Svuota il cielo!|Aspira tutti gli oggetti!|Il fulmine ne colpisce tre insieme!|Le rocce volano e precipitano!|Paesaggio e meteo nuovi a ogni livello
-R: Prima versione. Accendi il bruciatore e decolla sopra la Cappadocia!
+R: I punteggi condivisi ora includono un link per far giocare subito gli amici nel browser.
 Le rocce tremano, schizzano in cielo e precipitano intorno alla tua mongolfiera!
 
 Cappadocia: Panico in Pallone è un gioco d’azione e di volo in 3D ambientato nelle valli della Cappadocia, in Turchia. Pilota la tua mongolfiera, schiva le rocce che cadono e usa oggetti sorprendenti per abbattere tutti i palloni rivali. Si impara subito, si gioca in pochi minuti ed è pieno di reazioni a catena.

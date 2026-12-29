@@ -2,7 +2,7 @@ T: Capadocia: Pánico en Globo 3D
 S: Juego de globos aerostáticos: esquiva rocas, usa objetos y derriba a tus rivales
 N: Pánico en Globo
 C: ¡Lluvia de misiles! ¡Limpia el cielo!|¡Aspira todos los objetos!|¡El rayo derriba a tres a la vez!|¡Las rocas vuelan y caen!|Paisaje y clima nuevos en cada nivel
-R: Primera versión. ¡Enciende el quemador y despega sobre Capadocia!
+R: Al compartir tu puntuación, ahora se incluye un enlace para que tus amigos jueguen al momento en el navegador.
 ¡Las rocas tiemblan, salen volando y caen alrededor de tu globo aerostático!
 
 Capadocia: Pánico en Globo es un juego de acción y vuelo en 3D ambientado en los valles de Capadocia, en Turquía. Pilota tu globo, esquiva las rocas que caen y usa objetos sorprendentes para derribar todos los globos rivales. Se aprende en segundos, se juega en pocos minutos y siempre hay algo explotando en el cielo.
